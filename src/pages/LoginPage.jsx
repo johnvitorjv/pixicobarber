@@ -1,10 +1,11 @@
-import { useState } from 'react';
+import { useLayoutEffect, useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/auth';
 import { Eye, EyeOff, ArrowLeft } from 'lucide-react';
 
 export default function LoginPage() {
     const navigate = useNavigate();
+    useLayoutEffect(()=>{ window.scrollTo({top:0,behavior:'instant'}) },[])
     const { login } = useAuth();
     const location = useLocation();
     const [form, setForm] = useState({ email: '', senha: '' });
@@ -32,7 +33,7 @@ export default function LoginPage() {
             const result = await login(form.email, form.senha);
             if (result.success) {
                 const role = result.user?.role;
-                navigate(role === 'admin' ? '/admin' : '/painel');
+                navigate(role === 'admin' ? '/admin' : location.state?.booking ? '/agendar' : '/painel', {state:{service:location.state?.service}});
             } else {
                 setErro(result.error);
             }
@@ -43,7 +44,7 @@ export default function LoginPage() {
     }
 
     return (
-        <div className="min-h-screen bg-background-dark flex items-center justify-center px-4">
+        <div className="account-screen min-h-screen bg-background-dark flex items-center justify-center px-4">
             <div className="w-full max-w-md">
                 {/* Back */}
                 <Link to="/" className="inline-flex items-center gap-2 text-zinc-500 hover:text-primary transition-colors mb-8 text-sm font-modern">

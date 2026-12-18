@@ -1,52 +1,85 @@
-import { test, expect } from '@playwright/test';
-
+import { test, expect } from '@playwright/test'
 for (const width of [320, 390, 768, 1024, 1440, 1920]) {
-    test(`home gallery and contact remain complete at ${width}px`, async ({ page }) => {
-        await page.setViewportSize({ width, height: 1000 });
-        await page.route('**/*', route => ['127.0.0.1', 'localhost'].includes(new URL(route.request().url()).hostname) ? route.continue() : route.abort());
-        await page.goto('/');
-        const gallery = page.locator('#galeria');
-        await gallery.scrollIntoViewIfNeeded();
-        const images = gallery.locator('img');
-        await expect(images).toHaveCount(5);
-        await expect.poll(() => images.evaluateAll(elements => elements.every(img => img.complete && img.naturalWidth > 0))).toBe(true);
-        await expect.poll(() => gallery.locator('.gallery-item').evaluateAll(elements => elements.every(el => Number(getComputedStyle(el).opacity) === 1))).toBe(true);
-        const layout = await images.evaluateAll(elements => elements.map(img => {
-            const rect = img.parentElement.getBoundingClientRect();
-            return { top: rect.top, bottom: rect.bottom, width: rect.width, height: rect.height, clip: getComputedStyle(img.parentElement).clipPath };
-        }));
-        for (const card of layout) {
-            expect(Math.abs(card.width - card.height)).toBeLessThan(2);
-            expect(card.clip).toBe('none');
-        }
-        // On desktop all five photos must fill one row, with no orphaned second row.
-        if (width >= 1024) expect(Math.max(...layout.map(card => card.top)) - Math.min(...layout.map(card => card.top))).toBeLessThan(2);
-        await gallery.screenshot({ path: `test-results/gallery-${width}.png` });
-
-        const cta = page.locator('.contact-cta');
-        await cta.scrollIntoViewIfNeeded();
-        await expect.poll(() => cta.evaluate(el => Number(getComputedStyle(el).opacity))).toBe(1);
-        const booking = cta.getByRole('link', { name: 'Agendar pelo Site' });
-        const whatsapp = cta.getByRole('link', { name: 'Falar pelo WhatsApp' });
-        await expect(booking).toHaveAttribute('href', '/agendar');
-        await expect(whatsapp).toHaveAttribute('href', /^https:\/\/wa\.me\/5571994096863\?text=/);
-        for (const button of [booking, whatsapp]) {
-            await button.scrollIntoViewIfNeeded();
-            const visibility = await button.evaluate(el => {
-                const rect = el.getBoundingClientRect();
-                const label = el.querySelector('span').getBoundingClientRect();
-                const points = [4, rect.width / 2, rect.width - 4].flatMap(x => [4, rect.height / 2, rect.height - 4].map(y => [rect.left + x, rect.top + y]));
-                return {
-                    uncovered: points.every(([x, y]) => el.contains(document.elementFromPoint(x, y))),
-                    labelFits: label.left >= rect.left && label.right <= rect.right,
-                    insideViewport: rect.left >= 0 && rect.right <= innerWidth,
-                };
-            });
-            expect(visibility).toEqual({ uncovered: true, labelFits: true, insideViewport: true });
-        }
-        await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-        await cta.screenshot({ path: `test-results/contact-${width}.png` });
-        await booking.click();
-        await expect(page).toHaveURL(/\/login$/);
-    });
+  test('cinema story, five scroll-driven portraits and reachable contacts at ' + width, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 })
+    const errors = []
+    page.on('pageerror', (e) => errors.push(e.message))
+    await page.route('**/*', (route) =>
+      ['127.0.0.1', 'localhost'].includes(new URL(route.request().url()).hostname)
+        ? route.continue()
+        : route.abort(),
+    )
+    await page.goto('/')
+    await expect(page.locator('.hero .cta')).toBeInViewport()
+    await page.evaluate(() => document.fonts.ready)
+    const images = page.locator('#galeria img')
+    await expect(images).toHaveCount(5)
+    await expect
+      .poll(() => images.evaluateAll((nodes) => nodes.every((n) => n.complete && n.naturalWidth > 0)))
+      .toBe(true)
+    for (let i = 0; i < 5; i++) {
+      await page
+        .locator('#galeria')
+        .evaluate(
+          (el, i) =>
+            window.scrollTo(
+              0,
+              el.getBoundingClientRect().top +
+                window.scrollY +
+                (el.offsetHeight - el.firstElementChild.offsetHeight) * (0.025 + (0.95 * i) / 4),
+            ),
+          i,
+        )
+      await expect(page.locator('.reelNo strong')).toHaveText('0' + (i + 1))
+      await expect
+        .poll(() =>
+          images.nth(i).evaluate((img) => {
+            const box = img.getBoundingClientRect()
+            return Math.abs(box.left + box.width / 2 - innerWidth / 2)
+          }),
+        )
+        .toBeLessThan(5)
+    }
+    await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight))
+    const cta = page.locator('.contact-cta')
+    await expect.poll(() => cta.evaluate((el) => Number(getComputedStyle(el).opacity))).toBe(1)
+    const booking = cta.getByRole('link', { name: 'Agendar pelo Site' })
+    const whats = cta.getByRole('link', { name: 'Falar pelo WhatsApp' })
+    await expect(booking).toHaveAttribute('href', '/agendar')
+    await expect(whats).toHaveAttribute('href', /^https:\/\/wa\.me\/5571994096863\?text=/)
+    for (const link of [booking, whats]) {
+      await expect(link.locator('span')).toBeVisible()
+      await expect(link).toBeInViewport()
+      expect(
+        await link.evaluate((el) => {
+          const r = el.getBoundingClientRect(),
+            label = el.querySelector('span').getBoundingClientRect()
+          return (
+            r.left >= 0 &&
+            r.right <= innerWidth &&
+            label.left >= r.left &&
+            label.right <= r.right &&
+            [4, r.width / 2, r.width - 4].every((x) =>
+              [4, r.height / 2, r.height - 4].every((y) =>
+                el.contains(document.elementFromPoint(r.left + x, r.top + y)),
+              ),
+            )
+          )
+        }),
+      ).toBe(true)
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+    await booking.click()
+    await expect(page).toHaveURL(/\/login$/)
+    expect(errors).toEqual([])
+  })
 }
+test('reduced motion makes the entire portfolio readable without pinning', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/')
+  await expect(page.locator('.stage')).toHaveCSS('position', 'relative')
+  await expect(page.locator('.track')).toHaveCSS('display', 'grid')
+  await expect(page.locator('.weather')).toBeHidden()
+  await expect(page.locator('.fallbackPic')).toBeVisible()
+})

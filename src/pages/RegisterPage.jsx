@@ -85,7 +85,7 @@ export default function RegisterPage() {
     const initials = (form.nome?.[0] || '') + (form.sobrenome?.[0] || '');
 
     return (
-        <div className="min-h-screen bg-background-dark flex items-center justify-center px-4 py-16">
+        <div className="account-screen min-h-screen bg-background-dark flex items-center justify-center px-4 py-16">
             <div className="w-full max-w-lg">
                 {/* Back */}
                 <Link to="/" className="inline-flex items-center gap-2 text-zinc-500 hover:text-primary transition-colors mb-8 text-sm font-modern">

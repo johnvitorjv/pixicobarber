@@ -1,9 +1,9 @@
 import { useEffect, useState, useRef } from 'react';
 import { gerarLinkWhatsApp } from '../data/whatsappTemplates';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/auth';
 
-function formatPreco(v) { return `R$ ${Number(v || 0).toFixed(0)}`; }
+import {price as formatPreco} from '../lib/agenda'
 import availabilityStore from '../stores/availabilityStore';
 import { createAppointmentSupabase, useSupabaseServices } from '../hooks/useSupabase';
 import { useSlots } from '../hooks/useSlots';
@@ -22,7 +22,8 @@ export default function BookingPage() {
     const { user, isAuthenticated } = useAuth();
 
     const [step, setStep] = useState(1); // 1=serviço, 2=data, 3=horário, 4=confirmação, 5=concluído
-    const [servicoId, setServicoId] = useState(null);
+    const location = useLocation();
+    const [servicoId, setServicoId] = useState(location.state?.service || null);
     const [dataSelecionada, setDataSelecionada] = useState(null);
     const [faixaSelecionada, setFaixaSelecionada] = useState(null);
     const [observacao, setObservacao] = useState('');
@@ -73,6 +74,14 @@ export default function BookingPage() {
         return () => { clearInterval(timer); window.removeEventListener('focus', refresh); };
     }, [step]);
 
+    useEffect(()=>{window.scrollTo({top:0,behavior:'instant'})},[step]);
+    const initialService=useRef(location.state?.service);
+    useEffect(()=>{
+        if(sbServicesLoading||servicesError||!initialService.current)return;
+        const id=initialService.current;
+        initialService.current=null;
+        if(servicosVisiveis.some(s=>s.id===id))queueMicrotask(()=>setStep(2));
+    },[sbServicesLoading,servicesError,servicosVisiveis]);
     // Redirecionar para login se não autenticado
     if (!isAuthenticated) {
         return (
@@ -163,7 +172,7 @@ export default function BookingPage() {
     );
 
     return (
-        <div className="min-h-screen bg-background-dark">
+        <div className="booking-page min-h-screen bg-background-dark">
             {/* Header */}
             <div className="border-b border-white/5 bg-black/80 backdrop-blur-xl sticky top-0 z-50">
                 <div className="max-w-4xl mx-auto px-6 py-6 flex items-center justify-between">
@@ -391,7 +400,7 @@ export default function BookingPage() {
                                     <span className="text-[10px] font-bold uppercase tracking-[0.5em] text-zinc-600 block mb-3">Serviço Solicitado</span>
                                     <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
                                         <span className="font-display font-bold text-2xl md:text-4xl uppercase tracking-tighter text-white">{servicoSelecionado?.nome}</span>
-                                        <span className="font-display font-bold text-3xl text-primary tabular-nums tracking-tighter">{formatPreco(servicoSelecionado?.preco || 0)}</span>
+                                        <span className="font-display font-bold text-3xl text-primary tabular-nums tracking-tighter">{formatPreco(servicoSelecionado?.precoPromocional ?? servicoSelecionado?.preco ?? 0)}</span>
                                     </div>
                                 </div>
 

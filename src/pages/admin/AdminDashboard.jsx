@@ -1,162 +1,189 @@
-import { Link } from 'react-router-dom';
-import { STATUS_CONFIG, STATUS } from '../../data/models';
-import DataState from '../../components/DataState';
-import { bahiaDate } from '../../lib/bookingRules';
-import { useSupabaseAppointments, useSupabaseClients } from '../../hooks/useSupabase';
-// Dados persistidos exclusivamente pelo Supabase.
-import { useStoreSync } from '../../hooks/useStore';
-import {
-    Clock, CheckCircle, XCircle, Users, Star, Ban, DollarSign,
-    TrendingUp, CalendarDays, ArrowUpRight, Bell, AlertTriangle, UserPlus, ChevronRight
-} from 'lucide-react';
-
+import { useState } from 'react'
+import { Link } from 'react-router-dom'
+import { ArrowUpRight, CalendarDays, ChevronRight, Star, CalendarRange } from 'lucide-react'
+import { STATUS_CONFIG } from '../../data/models'
+import DataState from '../../components/DataState'
+import { bahiaDate } from '../../lib/bookingRules'
+import { addCalendarDays } from '../../lib/bookingWindow'
+import { useSupabaseAppointments, useSupabaseClients } from '../../hooks/useSupabase'
+import { active, pending, effectiveDate, agendaScope, chronological, shortDate, price } from '../../lib/agenda'
+import { prioritizePendingFavorites } from '../../lib/favoriteRequestPriority'
 
 export default function AdminDashboard() {
-    useStoreSync();
-
-    // Dados do Supabase
-    const { appointments: sbApps, loading, error, refetch } = useSupabaseAppointments();
-    const { clients: sbClients, error: clientsError, loading: clientsLoading } = useSupabaseClients();
-
-    // Dados persistidos exclusivamente pelo Supabase.
-    const allApps = sbApps;
-    const agStats = {
-        total: allApps.length,
-        pendentes: allApps.filter(a => ['solicitado','pendente'].includes(a.status)).length,
-        aprovados: allApps.filter(a => a.status === 'confirmado').length,
-        rejeitados: allApps.filter(a => a.status === 'rejeitado').length,
-        aguardando: allApps.filter(a => a.status === 'aguardando_cliente').length,
-        concluidos: allApps.filter(a => a.status === 'concluido').length,
-        cancelados: allApps.filter(a => ['cancelado_cliente', 'cancelado_admin'].includes(a.status)).length,
-        naoCompareceram: allApps.filter(a => a.status === 'ausente').length,
-    };
-
-    const clTotal = sbClients.length;
-
-    const hoje = bahiaDate();
-    const hojeApps = allApps
-        .filter(a => a.data === hoje && ['confirmado','pendente','remarcado','aguardando_cliente'].includes(a.status))
-        .sort((a, b) => (a.faixaInicio || '').localeCompare(b.faixaInicio || ''));
-    const pendentes = allApps.filter(a => ['solicitado','pendente'].includes(a.status));
-    const aguardando = allApps.filter(a => a.status === 'aguardando_cliente');
-
-    const STAT_CARDS = [
-        { label: 'Pendentes', valor: agStats.pendentes, cor: 'text-yellow-400', bg: 'bg-yellow-400/10', icon: Clock },
-        { label: 'Aprovados', valor: agStats.aprovados, cor: 'text-green-400', bg: 'bg-green-400/10', icon: CheckCircle },
-        { label: 'Concluídos', valor: agStats.concluidos, cor: 'text-emerald-400', bg: 'bg-emerald-400/10', icon: CheckCircle },
-        { label: 'Rejeitados', valor: agStats.rejeitados, cor: 'text-red-400', bg: 'bg-red-400/10', icon: XCircle },
-        { label: 'Clientes', valor: clTotal, cor: 'text-white', bg: 'bg-white/5', icon: Users },
-        { label: 'Total Ags', valor: agStats.total, cor: 'text-primary', bg: 'bg-primary/10', icon: Star },
-        { label: 'Cancelados', valor: agStats.cancelados, cor: 'text-red-400', bg: 'bg-red-400/10', icon: Ban },
-        { label: 'Faltas', valor: agStats.naoCompareceram, cor: 'text-orange-400', bg: 'bg-orange-400/10', icon: AlertTriangle },
-    ];
-
-    return (
-        <div className="p-6 md:p-10 max-w-[1600px] mx-auto">
-            <DataState loading={loading || clientsLoading} error={error || clientsError} retry={refetch} />
-            {/* Header */}
-            <div className="mb-12 flex flex-col md:flex-row md:items-end justify-between gap-4">
-                <div>
-                    <span className="text-[10px] font-bold uppercase tracking-[1em] text-primary mb-3 block">Painel Administrativo</span>
-                    <h1 className="font-display font-bold text-2xl sm:text-3xl md:text-5xl uppercase tracking-tighter">Dashboard</h1>
-                </div>
-                <div className="font-modern text-[10px] uppercase tracking-widest text-zinc-500 bg-white/5 px-4 py-2 border border-white/10">
-                    {new Date(hoje + 'T12:00:00').toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })}
-                </div>
+  const { appointments, loading, error, refetch } = useSupabaseAppointments()
+  const clients = useSupabaseClients()
+  const [offset, setOffset] = useState(0)
+  const [filter, setFilter] = useState('all')
+  const today = bahiaDate()
+  const dates = Array.from({ length: 5 }, (_, i) => addCalendarDays(today, i))
+  const day = dates[offset]
+  const scope = agendaScope(today)
+  const available = appointments.filter((a) => active(a) && scope(a) === 'agenda')
+  const review = available.filter(pending)
+  const isProposal = (a) => a.status === 'aguardando_cliente'
+  const days = dates.map((d) => available.filter((a) => effectiveDate(a) === d))
+  const list = days[offset]
+  const max = Math.max(1, ...days.map((d) => d.length))
+  const shown = prioritizePendingFavorites(
+    list
+      .filter((a) => filter === 'all' || (filter === 'pending' ? pending(a) : isProposal(a)))
+      .sort(chronological),
+    clients.clients,
+  )
+  const total = list
+    .filter((a) => ['confirmado', 'remarcado'].includes(a.status))
+    .reduce((sum, a) => sum + a.servicoPreco, 0)
+  const waiting = list.filter(pending).length,
+    proposals = list.filter(isProposal).length
+  const pick = (i) => {
+    setOffset(i)
+    setFilter('all')
+  }
+  const reviewing = appointments.filter((a) => scope(a) === 'recentes' && active(a)).length
+  return (
+    <>
+      <div className="dashTitle">
+        <h1>
+          Agenda<span>.</span>
+        </h1>
+        <Link className="cta primary" to="/admin/disponibilidade">
+          <span>Disponibilidade</span>
+          <CalendarRange size={18} />
+        </Link>
+      </div>
+      <DataState
+        loading={(loading && !appointments.length) || (clients.loading && !clients.clients.length)}
+        error={error || clients.error}
+        retry={() => {
+          refetch()
+          clients.refetch()
+        }}
+      />
+      <div className="manager">
+        <article className="agenda">
+          <div className="datebar">
+            {dates.map((d, i) => (
+              <button
+                key={d}
+                className="date"
+                aria-pressed={offset === i}
+                aria-label={shortDate(d)}
+                onClick={() => pick(i)}
+              >
+                <small>{i === 0 ? 'Hoje' : shortDate(d).split(',')[0].slice(0, 3)}</small>
+                {d.slice(-2)}
+              </button>
+            ))}
+          </div>
+          <div className="filter">
+            {[
+              ['all', 'Todos', list.length],
+              ['pending', 'Pendentes', waiting],
+              ['suggest', 'Propostas', proposals],
+            ].map(([id, t, n]) => (
+              <button key={id} aria-pressed={filter === id} onClick={() => setFilter(id)}>
+                {t} · {n}
+              </button>
+            ))}
+          </div>
+          <div className="appointments rise" key={day + filter}>
+            {shown.map((a) => {
+              const client = clients.clients.find((x) => x.id === a.clienteId)
+              return (
+                <Link
+                  className="bookingRow"
+                  key={a.id}
+                  to={'/admin/agendamentos?reserva=' + encodeURIComponent(a.id)}
+                >
+                  <time>
+                    {isProposal(a) && a.sugestaoNovaFaixa ? a.sugestaoNovaFaixa.slice(0, 5) : a.faixaInicio}
+                  </time>
+                  <div className="who">
+                    {client?.apelido || a._clienteNome} {a._clienteSobrenome?.[0]}
+                    {client?.favorito && <Star className="inline ml-1 text-primary" size={12} />}
+                    <small>{a.servicoNome}</small>
+                  </div>
+                  <span className={'status ' + (pending(a) || isProposal(a) ? 'waiting' : '')}>
+                    {a.status === 'solicitado' ? 'Solicitação' : STATUS_CONFIG[a.status]?.label}
+                  </span>
+                  <ChevronRight size={17} />
+                </Link>
+              )
+            })}
+            {!shown.length && !loading && !error && (
+              <p className="empty">Nenhum horário {filter === 'all' ? 'para este dia.' : 'com esse filtro.'}</p>
+            )}
+          </div>
+          <Link className="account mt-4" to={'/admin/agendamentos?dia=' + day}>
+            Ver o dia completo <ArrowUpRight size={18} />
+          </Link>
+        </article>
+        <aside className="stats">
+          <div className="panelLabel">
+            Resumo do dia <CalendarDays size={20} />
+          </div>
+          <div className="stat">
+            <small>Previsto · confirmados</small>
+            <strong>{price(total)}</strong>
+          </div>
+          <div className="chart">
+            {dates.map((d, i) => (
+              <button
+                key={d}
+                className="bar"
+                onClick={() => pick(i)}
+                aria-label={'Agenda de ' + shortDate(d)}
+                aria-pressed={offset === i}
+              >
+                <b>{days[i].length}</b>
+                <span style={{ height: Math.max(2, (64 * days[i].length) / max) }} />
+                <small>{d.slice(-2)}</small>
+              </button>
+            ))}
+          </div>
+          <div className="key">Horários por dia · {shortDate(day)}</div>
+          {Object.entries({
+            Confirmados: list.length - waiting - proposals,
+            Pendentes: waiting,
+            Propostas: proposals,
+          }).map(([k, v]) => (
+            <div key={k} className="summary">
+              <span>{k}</span>
+              <b>{v}</b>
             </div>
-
-            {/* Stat Cards */}
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-16">
-                {STAT_CARDS.map(card => (
-                    <div key={card.label} className="group relative overflow-hidden bg-black border border-white/5 p-6 hover:border-primary/30 transition-colors duration-500">
-                        <div className={`absolute top-0 right-0 w-32 h-32 ${card.bg} blur-[50px] rounded-full -translate-y-1/2 translate-x-1/2 opacity-20 group-hover:opacity-40 transition-opacity duration-500 pointer-events-none`} />
-                        <div className="flex justify-between items-start mb-8 relative z-10">
-                            <span className="block text-[9px] font-bold uppercase tracking-[0.4em] text-zinc-500">{card.label}</span>
-                            <card.icon size={16} className={`${card.cor} opacity-70`} />
-                        </div>
-                        <span className={`text-4xl md:text-5xl font-display font-bold ${card.cor} block relative z-10 tracking-tighter`}>{card.valor}</span>
-                    </div>
-                ))}
+          ))}
+        </aside>
+      </div>
+      <div className="shortcuts">
+        {[
+          ['agendamentos?revisar=1', 'Pedidos para aprovar', review.length],
+          ['agendamentos?aba=recentes', 'Últimos 7 dias · em aberto', reviewing],
+          ['clientes', 'Clientes', clients.clients.length],
+        ].map(([to, t, n]) => (
+          <Link key={to} to={'/admin/' + to}>
+            <span>{t}</span>
+            <b>{n}</b>
+            <ArrowUpRight size={18} />
+          </Link>
+        ))}
+      </div>
+      <details className="all-stats">
+        <summary>
+          Totais do histórico <ChevronRight size={17} />
+        </summary>
+        <div className="rise">
+          {Object.entries(STATUS_CONFIG).map(([key, status]) => (
+            <div className="summary" key={key}>
+              <span>{status.label}</span>
+              <b>{appointments.filter((a) => a.status === key).length}</b>
             </div>
-
-            {/* Two Column: Próximos Horários + Alertas */}
-            <div className="grid grid-cols-1 lg:grid-cols-5 gap-8">
-                {/* Próximos horários de hoje */}
-                <div className="lg:col-span-3 bg-black border border-white/5 p-6 md:p-8">
-                    <div className="flex items-center justify-between mb-8">
-                        <h3 className="font-display font-bold text-sm uppercase tracking-widest flex items-center gap-3">
-                            <div className="w-2 h-2 bg-primary animate-pulse" /> Atendimentos de Hoje
-                        </h3>
-                        <Link to="/admin/agendamentos" className="group text-zinc-500 text-[9px] font-bold uppercase tracking-widest hover:text-primary transition-colors flex items-center gap-2">
-                            Ver todos <ArrowUpRight size={14} className="group-hover:rotate-45 transition-transform" />
-                        </Link>
-                    </div>
-                    {hojeApps.length === 0 ? (
-                        <div className="py-16 text-center border border-white/5 bg-white/[0.02]">
-                            <p className="text-zinc-600 font-modern text-sm uppercase tracking-widest">Agenda livre para hoje.</p>
-                        </div>
-                    ) : (
-                        <div className="space-y-3">
-                            {hojeApps.slice(0, 6).map(ag => {
-                                const sc = STATUS_CONFIG[ag.status];
-                                const nome = (ag._clienteNome || 'Cliente');
-                                return (
-                                    <div key={ag.id} className="group flex items-center gap-6 p-4 bg-white/[0.02] border border-white/5 hover:border-primary/20 transition-colors">
-                                        <span className="text-lg font-display font-bold text-primary w-20 shrink-0 tabular-nums">{ag.faixaInicio}</span>
-                                        <div className="flex-1 min-w-0 flex flex-col justify-center">
-                                            <span className="text-sm font-bold block truncate tracking-wide">{nome}</span>
-                                            <span className="text-[10px] uppercase font-modern text-zinc-500 mt-1">{ag.servicoNome}</span>
-                                        </div>
-                                        <span className={`text-[9px] font-bold uppercase tracking-wider ${sc?.cor || 'text-zinc-500'} px-3 py-1.5 ${sc?.bg || 'bg-zinc-800'}`}>
-                                            {sc?.label || ag.status}
-                                        </span>
-                                    </div>
-                                );
-                            })}
-                        </div>
-                    )}
-                </div>
-
-                {/* Alertas e Pendências */}
-                <div className="lg:col-span-2 bg-black border border-white/5 p-6 md:p-8 flex flex-col">
-                    <h3 className="font-display font-bold text-sm uppercase tracking-widest flex items-center gap-3 mb-8">
-                        <AlertTriangle size={16} className="text-yellow-400" /> Atenção Necessária
-                    </h3>
-                    <div className="space-y-4 flex-1">
-                        {pendentes.length > 0 && (
-                            <Link to="/admin/agendamentos" className="group flex flex-col gap-3 p-5 bg-yellow-400/5 border border-yellow-400/20 hover:bg-yellow-400/10 transition-colors">
-                                <div className="flex items-center justify-between">
-                                    <div className="flex items-center gap-2 text-yellow-400">
-                                        <Clock size={16} />
-                                        <span className="text-[10px] font-bold uppercase tracking-widest">Aprovação Pendente</span>
-                                    </div>
-                                    <ChevronRight size={16} className="text-yellow-400/50 group-hover:text-yellow-400 group-hover:translate-x-1 transition-all" />
-                                </div>
-                                <span className="text-sm font-modern text-zinc-300"><strong>{pendentes.length}</strong> solicitação(ões) de agendamento aguardando sua revisão.</span>
-                            </Link>
-                        )}
-                        {aguardando.length > 0 && (
-                            <Link to="/admin/agendamentos" className="group flex flex-col gap-3 p-5 bg-blue-400/5 border border-blue-400/20 hover:bg-blue-400/10 transition-colors">
-                                <div className="flex items-center justify-between">
-                                    <div className="flex items-center gap-2 text-blue-400">
-                                        <Clock size={16} />
-                                        <span className="text-[10px] font-bold uppercase tracking-widest">Aguardando Cliente</span>
-                                    </div>
-                                    <ChevronRight size={16} className="text-blue-400/50 group-hover:text-blue-400 group-hover:translate-x-1 transition-all" />
-                                </div>
-                                <span className="text-sm font-modern text-zinc-300"><strong>{aguardando.length}</strong> proposta(s) de reagendamento pendente(s) de aceite.</span>
-                            </Link>
-                        )}
-                        {pendentes.length === 0 && aguardando.length === 0 && (
-                            <div className="h-full flex flex-col items-center justify-center text-center opacity-50 py-12">
-                                <CheckCircle size={32} className="text-zinc-600 mb-4" />
-                                <span className="text-xs font-bold uppercase tracking-[0.2em] text-zinc-500 mb-2">Tudo em Ordem</span>
-                                <p className="text-zinc-600 font-modern text-sm">Nenhuma ação pendente no momento.</p>
-                            </div>
-                        )}
-                    </div>
-                </div>
-            </div>
+          ))}
+          <div className="summary">
+            <b>Todos os agendamentos</b>
+            <b>{appointments.length}</b>
+          </div>
         </div>
-    );
+      </details>
+    </>
+  )
 }

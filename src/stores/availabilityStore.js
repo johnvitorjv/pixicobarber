@@ -1,3 +1,4 @@
+import {rangeOverrides} from '../lib/agenda';
 import { requireSupabase } from '../lib/supabase';
 import { createRemoteStore } from './remoteStore';
 import { bahiaDate, calendarDate, generateDay, validateSchedule, validateOverride, defaultOpenDay } from '../lib/bookingRules';
@@ -31,9 +32,16 @@ const availabilityStore = {
             return [f.inicio < slot.inicio && { inicio: f.inicio, fim: slot.inicio }, f.fim > slot.fim && { inicio: slot.fim, fim: f.fim }].filter(Boolean);
         }) });
     },
-    async closeDay(dateStr, motivo) { return this.setDay(dateStr, { disponivel: false, motivo: motivo || 'Fechado', intervalos: [], bloqueios: [] }); },
+    async setRange(start,end,open){
+        // Read the latest exceptions before composing one atomic range write.
+        await overrides.load();
+        const entries=rangeOverrides(start,end,open,this.getConfig(),d=>this.getOverride(d));
+        if(entries.length) await overrides.write(requireSupabase().from('day_overrides').upsert(entries,{onConflict:'data'}).select('data'));
+    },
+    async closeDay(dateStr, motivo) { return this.setDay(dateStr, {intervalos:[],bloqueios:[],...this.getOverride(dateStr),disponivel:false,motivo:motivo||'Fechado'}); },
     async openDay(dateStr) {
-        return this.setDay(dateStr, defaultOpenDay(this.getConfig(), dateStr));
+        const saved=this.getOverride(dateStr);
+        return this.setDay(dateStr, saved?.intervalos?.length?{...saved,disponivel:true,motivo:''}:defaultOpenDay(this.getConfig(), dateStr));
     },
     async resetDay(dateStr) {
         await overrides.write(requireSupabase().from('day_overrides').delete().eq('data', dateStr));

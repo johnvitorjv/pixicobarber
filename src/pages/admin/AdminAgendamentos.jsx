@@ -1,3 +1,6 @@
+import ConfirmBooking from '../../components/ConfirmBooking'
+import {useSearchParams} from 'react-router-dom'
+import {agendaScope,pending} from '../../lib/agenda'
 import { useState, useEffect } from 'react';
 import { CalendarInput } from '../../components/CalendarPicker';
 import AvailabilityCalendar from '../../components/AvailabilityCalendar';
@@ -28,11 +31,21 @@ function formatDiaSemana(d) {
 export default function AdminAgendamentos() {
     useStoreSync();
     const action = useAction();
+    const [params,setParams] = useSearchParams();
+    const scope = agendaScope();
+    const id = params.get('reserva');
+    const review = params.has('revisar');
+    const section = ['recentes','arquivo','todos'].includes(params.get('aba')) ? params.get('aba') : 'agenda';
     const [filtroStatus, setFiltroStatus] = useState('todos');
     const [busca, setBusca] = useState('');
-    const [filtroData, setFiltroData] = useState('');
+    const [filtroData, setFiltroData] = useState(params.get('dia') || '');
+    function changeSection(aba){
+      setFiltroData('');setBusca('');setFiltroStatus('todos');
+      setParams(aba==='agenda'?{}:{aba});
+    }
     const [modal, setModal] = useState(null);
-    const [photoClient, setPhotoClient] = useState(null);
+    const [decision,setDecision]=useState(null)
+ const [photoClient, setPhotoClient] = useState(null);
 
     // Rejeição state
     const [motivosSelecionados, setMotivosSelecionados] = useState([]);
@@ -83,6 +96,9 @@ export default function AdminAgendamentos() {
     // Dados persistidos exclusivamente pelo Supabase.
     const agendamentos = (() => {
         let all = sbAppointments;
+        if (id) all=all.filter(a=>a.id===id);
+        else if (review) all=all.filter(a=>scope(a)==='agenda'&&pending(a));
+        else if (!filtroData && section!=='todos') all=all.filter(a=>scope(a)===section);
         if (filtroStatus !== 'todos') all = all.filter(a => a.status === filtroStatus);
         if (filtroData) all = all.filter(a => a.data === filtroData);
         if (busca) {
@@ -184,11 +200,12 @@ export default function AdminAgendamentos() {
             await refetchAppointments(); setModal(null);
         });
     }
-    async function handleNaoCompareceu(ag) {
-        await action.execute(async () => { await updateAppointmentSupabase(ag.id, { status: 'ausente' }); await refetchAppointments(); });
-    }
-    async function cancelarAdmin(ag) {
-        await action.execute(async () => { await updateAppointmentSupabase(ag.id, { status: 'cancelado_admin' }); await refetchAppointments(); });
+    async function decide(){
+        const status=decision.kind==='absent'?'ausente':'cancelado_admin';
+        if(await action.execute(async()=>{
+            await updateAppointmentSupabase(decision.booking.id,{status})
+            await refetchAppointments()
+        })) setDecision(null)
     }
 
     const STATUS_FILTER_OPTIONS = [
@@ -198,6 +215,7 @@ export default function AdminAgendamentos() {
 
     return (
         <div className="p-6 md:p-10 max-w-[1600px] mx-auto">
+            {decision&&<ConfirmBooking item={decision} action={action} close={()=>setDecision(null)} confirm={decide}/>}
             {photoClient && <div role="dialog" aria-modal="true" aria-label={`Foto ampliada de ${photoClient.nome}`}
                 className="fixed inset-0 z-[250] bg-black/95 flex items-center justify-center p-4 sm:p-8" onClick={() => setPhotoClient(null)}>
                 <div className="relative max-w-2xl w-full flex flex-col items-center gap-5" onClick={e => e.stopPropagation()}>
@@ -216,9 +234,18 @@ export default function AdminAgendamentos() {
                 </div>
             </div>
 
+            <div className="scope-bar scope-periods" aria-label="Período de atendimento">
+            {[['agenda','Hoje e próximos'],['recentes','Últimos 7 dias'],['arquivo','Arquivo'],['todos','Todos']].map(([key,label])=>
+              <button key={key} aria-pressed={!id&&!review&&!filtroData&&key===section} onClick={()=>changeSection(key)}>{label}</button>)}
+            </div>
+            <div className="scope-info">
+             {id||review?<button className="text-primary" onClick={()=>changeSection('agenda')}>{id?'Horário selecionado':'Pedidos para aprovar'} · Voltar à lista</button>
+              :filtroData?'Mostrando o dia selecionado em todo o histórico.':section==='arquivo'?'Atendimentos de mais de 7 dias atrás, com o status original.':section==='recentes'?'Os sete dias anteriores a hoje, inclusive os horários sem baixa.':'Horários com mais de 7 dias ficam disponíveis em Arquivo.'}
+            </div>
+            {!id&&!review&&<>
             {/* Filters bar */}
-            <div className="flex flex-col md:flex-row gap-4 mb-8">
-                <div className="relative flex-1">
+            <div className="flex flex-col xl:flex-row gap-4 mb-8">
+                <div className="relative flex-1 min-w-0">
                     <Search size={16} className="absolute left-0 top-1/2 -translate-y-1/2 text-zinc-600" />
                     <input
                         type="text"
@@ -228,9 +255,9 @@ export default function AdminAgendamentos() {
                         className="w-full bg-transparent border-b border-white/20 pl-8 pr-4 py-3 text-sm text-white font-modern focus:border-primary focus:outline-none placeholder:text-zinc-700 transition-colors"
                     />
                 </div>
-                <div className="flex flex-wrap gap-4">
+                <div className="flex flex-wrap gap-4 booking-filters">
                     <CalendarInput label="Filtrar por data" placeholder="Todas as datas" value={filtroData} onChange={setFiltroData} />
-                    <select
+                    <select aria-label="Filtrar por status"
                         value={filtroStatus}
                         onChange={e => setFiltroStatus(e.target.value)}
                         className="bg-black border-b border-white/20 px-0 py-3 text-sm text-white font-modern focus:border-primary focus:outline-none appearance-none pr-8 cursor-pointer transition-colors"
@@ -240,6 +267,7 @@ export default function AdminAgendamentos() {
                 </div>
             </div>
 
+            </>}
             {/* Count */}
             <div className="flex items-center gap-3 mb-6">
                 <div className="h-px bg-white/10 flex-1" />
@@ -254,7 +282,7 @@ export default function AdminAgendamentos() {
                 </div>
             ) : (
                 <div className="overflow-x-auto bg-black border border-white/5">
-                    <table className="w-full text-sm">
+                    <table className="booking-grid w-full text-sm">
                         <thead>
                             <tr className="border-b border-white/5 bg-white/[0.02]">
                                 {['Cliente', 'Serviço', 'Data', 'Horário', 'Status', 'Ações'].map(h => (
@@ -299,7 +327,7 @@ export default function AdminAgendamentos() {
                                         </td>
                                         <td className="py-4 px-6">
                                             <div className="flex items-center gap-2 flex-wrap opacity-100 transition-opacity duration-300">
-                                                {['solicitado','pendente','confirmado','remarcado','aguardando_cliente'].includes(ag.status) && <button disabled={action.busy} title="Cancelar agendamento" onClick={() => cancelarAdmin(ag)} className="text-red-400 p-2"><Ban size={14} /></button>}
+                                                {['solicitado','pendente','confirmado','remarcado','aguardando_cliente'].includes(ag.status) && <button disabled={action.busy} title="Cancelar agendamento" aria-label="Cancelar agendamento" onClick={() => setDecision({booking:ag,admin:true,kind:"cancel"})} className="text-red-400 p-2"><Ban size={14} /></button>}
                                                 {[STATUS.PENDENTE, STATUS.SOLICITADO].includes(ag.status) && (
                                                     <>
                                                         <button onClick={() => abrirAprovar(ag)} className="px-2 py-1 bg-green-500/10 text-green-400 text-[10px] font-bold uppercase tracking-wider hover:bg-green-500/20 transition-colors">Aprovar</button>
@@ -309,7 +337,7 @@ export default function AdminAgendamentos() {
                                                 {ag.status === STATUS.APROVADO && (
                                                     <>
                                                         <button onClick={() => abrirConcluir(ag)} className="px-2 py-1 bg-emerald-500/10 text-emerald-400 text-[10px] font-bold uppercase tracking-wider hover:bg-emerald-500/20 transition-colors">Concluir</button>
-                                                        <button disabled={action.busy} onClick={() => handleNaoCompareceu(ag)} className="px-2 py-1 bg-orange-500/10 text-orange-400 text-[10px] font-bold uppercase tracking-wider hover:bg-orange-500/20 transition-colors">Faltou</button>
+                                                        <button disabled={action.busy} onClick={() => setDecision({booking:ag,admin:true,kind:"absent"})} className="px-2 py-1 bg-orange-500/10 text-orange-400 text-[10px] font-bold uppercase tracking-wider hover:bg-orange-500/20 transition-colors">Faltou</button>
                                                     </>
                                                 )}
                                                 {ag.status === STATUS.AGUARDANDO_CLIENTE && ag.sugestaoNovaData && (
@@ -317,7 +345,7 @@ export default function AdminAgendamentos() {
                                                 )}
                                                 {cliente?.whatsapp && (
                                                     <a
-                                                        href={gerarLinkWhatsAppCliente(cliente.whatsapp, `Olá, ${cliente.nome}!`)}
+                                                        aria-label="Conversar no WhatsApp" href={gerarLinkWhatsAppCliente(cliente.whatsapp, `Olá, ${cliente.nome}!`)}
                                                         target="_blank"
                                                         rel="noopener noreferrer"
                                                         className="px-2.5 py-1.5 bg-[#25D366]/5 border border-[#25D366]/20 text-[#25D366] hover:bg-[#25D366] hover:text-black transition-all flex items-center justify-center rounded-sm"

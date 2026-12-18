@@ -31,7 +31,7 @@ export default function RecoveryPage() {
         } catch (err) { if (err.passwordChanged) setPasswordChanged(true); setError(err.message); }
         finally { setBusy(false); }
     }
-    return <div className="min-h-screen bg-background-dark flex items-center justify-center p-6">
+    return <div className="account-screen min-h-screen bg-background-dark flex items-center justify-center p-6">
         <div className="w-full max-w-md bg-zinc-900/80 border border-white/10 p-8">
             <h1 className="font-display text-2xl font-bold uppercase mb-6">{passwordChanged ? 'Senha alterada' : recovery ? 'Nova senha' : 'Recuperar acesso'}</h1>
             {message && <p role="status" className="text-green-400 mb-6">{message}</p>}

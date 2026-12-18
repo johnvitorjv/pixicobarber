@@ -9,7 +9,7 @@ import { isSupabaseConfigured } from '../../lib/supabase';
 import { useSupabaseAppointments } from '../../hooks/useSupabase';
 import { DollarSign, TrendingUp, TrendingDown, Plus, X, ArrowDown, ArrowUp, Scissors, CreditCard, Calendar } from 'lucide-react';
 
-function formatPreco(v) { return `R$ ${Number(v || 0).toFixed(2)}`; }
+import { price as formatPreco } from '../../lib/agenda'
 function formatData(d) { if (!d) return ''; try { return new Date(d.length === 10 ? d + 'T12:00:00' : d).toLocaleDateString('pt-BR'); } catch { return d; } }
 
 export default function AdminFinanceiro() {

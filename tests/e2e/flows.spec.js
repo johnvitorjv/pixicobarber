@@ -50,7 +50,7 @@ async function mockBackend(page, { admin = false, developer = false, favorite = 
         else if (path.endsWith('/business_settings')) { if (method === 'PATCH') state.config = req.postDataJSON().data; response = [{id:true,data:state.config}]; }
         else if (path.endsWith('/day_overrides')) {
             if (method==='POST' && failOverride) {status=400;response={code:'P0001',message:'Regra invalida agendamento existente. Remarque ou cancele antes de alterar.'};}
-            else if(method==='POST') {const row=req.postDataJSON();state.overrides=[row];response=row;}
+            else if(method==='POST') {const row=req.postDataJSON();state.overrides=Array.isArray(row)?row:[row];response=row;}
             else if(method==='DELETE') {state.overrides=[];response=[];}
             else response=state.overrides;
         }
@@ -165,6 +165,7 @@ for (const chemical of ['Platinado','Luzes']) test(`${chemical} request has vari
     await page.goto('/painel');
     await expect(page.getByText('Solicitação química · sem reserva',{exact:true})).toBeVisible();
     await page.getByRole('button',{name:'Cancelar',exact:true}).click();
+    await page.getByRole('button',{name:'Confirmar cancelamento'}).click();
     await expect(page.getByText('Cancelado',{exact:true})).toBeVisible();
 });
 
@@ -288,6 +289,7 @@ test('booking uses server duration and prevents repeated submit; history reflect
     const posts = state.mutations.filter(m=>m.path.endsWith('/appointments') && m.method==='POST');
     expect(posts).toHaveLength(1); expect(posts[0].body.faixa_fim).toBe('09:45'); expect(posts[0].body.data).toBe(day);
     await page.goto('/painel'); await page.getByRole('button',{name:'Cancelar',exact:true}).click();
+    await page.getByRole('button',{name:'Confirmar cancelamento'}).click();
     await expect(page.getByRole('status').filter({hasText:'Agendamento cancelado'})).toBeVisible();
     expect(state.apps[0].status).toBe('cancelado_cliente');
 });
@@ -475,25 +477,19 @@ test('admin approval shows weekday beside the appointment date', async ({page}) 
     await expect(page.getByRole('dialog').getByText(weekday,{exact:true})).toBeVisible();
 });
 
-test('home images animate when they cross the mobile viewport center', async ({page}) => {
-    await page.setViewportSize({width:390,height:844});
-    await mockBackend(page);
-    await page.goto('/');
-
-    const assertCenterAnimation = async (locator) => {
-        await locator.evaluate(el => el.scrollIntoView({block:'center'}));
-        await page.waitForTimeout(250);
-        await expect.poll(() => locator.evaluate(el => el.className.split(/\s+/).includes('grayscale-0'))).toBe(true);
-        await page.evaluate(() => window.scrollTo({top:0,behavior:'instant'}));
-        await page.waitForTimeout(250);
-        await expect.poll(() => locator.evaluate(el => el.className.split(/\s+/).includes('grayscale-0'))).toBe(false);
-    };
-
-    await assertCenterAnimation(page.locator('.phil-image img'));
-    await assertCenterAnimation(page.locator('.service-card img').first());
-    await assertCenterAnimation(page.locator('.gallery-item img').first());
-});
-
+test('scroll folds the cover into the portrait and reverses naturally',async({page})=>{
+ await page.setViewportSize({width:390,height:844})
+ await mockBackend(page)
+ await page.goto('/')
+ const height=()=>page.locator('.aperture').evaluate(e=>e.offsetHeight)
+ const original=await height()
+ await page.evaluate(()=>scrollTo(0,innerHeight*1.55))
+ await expect.poll(height).toBeLessThan(original*.7)
+ await expect(page.locator('#sobre')).toHaveAttribute('aria-hidden','false')
+ await page.evaluate(()=>scrollTo(0,0))
+ await expect.poll(height).toBe(original)
+ await expect(page.locator('#sobre')).toHaveAttribute('aria-hidden','true')
+})
 
 test('PWA install offer is one-time per browser after the user acts', async ({page}) => {
     await page.setViewportSize({width:390,height:844});
@@ -686,3 +682,74 @@ test('favorite pending request leads list only until approved; old favorite book
     await expect(rows.nth(2)).toHaveAttribute('data-priority','false');
     await expect(rows.last()).toContainText('VIP histórico');
 });
+
+test('seven-day archive changes only what the barber sees',async({page})=>{
+ const state=await mockBackend(page,{admin:true,flagged:true})
+ const base=state.apps[0]
+ const date=offset=>new Date(Date.parse(bahiaDate()+'T12:00:00Z')-86400000*offset).toISOString().slice(0,10)
+ state.apps.push({...base,data:date(8),id:'old',servico_nome_reservado:'Antigo'}, {...base,data:date(7),id:'recent',servico_nome_reservado:'Recente'})
+ await login(page);await page.waitForURL('**/admin')
+ await page.goto('/admin/agendamentos')
+ await expect(page.locator('tbody tr')).toHaveCount(1)
+ await page.getByRole('button',{name:'Últimos 7 dias',exact:true}).click()
+ await expect(page.locator('tbody')).toContainText('Recente')
+ await page.getByRole('button',{name:'Arquivo',exact:true}).click()
+ await expect(page.locator('tbody')).toContainText('Antigo')
+ await page.getByRole('button',{name:'Todos',exact:true}).click()
+ await expect(page.locator('tbody tr')).toHaveCount(3)
+ expect(state.mutations.filter(m=>m.path.endsWith('/appointments'))).toHaveLength(0)
+})
+test('future month supports a single inclusive close and reopen, then a single slot on touch',async({page})=>{
+ await page.setViewportSize({width:390,height:844})
+ const state=await mockBackend(page,{admin:true})
+ await login(page);await page.waitForURL('**/admin')
+ await page.goto('/admin/disponibilidade')
+ const click=name=>page.getByRole('button',{name,exact:true}).click()
+ await click('Período')
+ await click('Mês seguinte')
+ for(const mode of ['fechamento','abertura']){
+  await click('1');await click('10')
+  await click(mode==='fechamento'?'Fechar período':'Abrir período')
+  await click('Confirmar '+mode)
+  await expect(page.getByRole('status').filter({hasText:/Período (fechado|aberto)/})).toBeVisible()
+  await expect.poll(()=>state.overrides.length).toBe(10)
+  expect(state.overrides.every(row=>row.value.disponivel===(mode==='abertura'))).toBe(true)
+ }
+ expect(state.mutations.filter(m=>m.path.endsWith('/day_overrides'))).toHaveLength(2)
+ await click('Um dia');await click('1')
+ await click('Fechar 09:00 até 09:15')
+ await click('Abrir 09:00 até 09:15')
+ await expect(page.getByRole('button',{name:'Fechar 09:00 até 09:15'})).toBeVisible()
+})
+test('home booking preserves intent through login and opens the live catalog',async({page})=>{
+ await mockBackend(page)
+ await page.goto('/')
+ await page.locator('.hero .cta').click()
+ await page.locator('input[name=email]').fill('teste@example.invalid')
+ await page.locator('input[name=senha]').fill('LocalTest123!')
+ await page.getByRole('button',{name:'Entrar',exact:true}).click()
+ await expect(page).toHaveURL(/\/agendar$/)
+ await expect(page.getByRole('button',{name:/Corte de teste/})).toBeVisible()
+})
+
+
+test('selected service survives login and the user can still go back to the catalog',async({page})=>{
+ await mockBackend(page)
+ await page.goto('/')
+ await page.locator('.menuRows .service').first().click()
+ await page.locator('input[name=email]').fill('teste@example.invalid')
+ await page.locator('input[name=senha]').fill('LocalTest123!')
+ await page.getByRole('button',{name:'Entrar',exact:true}).click()
+ await expect(page.getByRole('heading',{name:'Escolha a Data'})).toBeVisible()
+ await expect(page.getByText(/Agenda móvel/)).toBeVisible()
+})
+test('barber can dismiss cancellation without changing an appointment',async({page})=>{
+ const state=await mockBackend(page,{admin:true,flagged:true})
+ await login(page)
+ await page.waitForURL('**/admin')
+ await page.goto('/admin/agendamentos')
+ await page.getByRole('button',{name:'Cancelar agendamento'}).click()
+ await page.getByRole('dialog').getByRole('button',{name:'Voltar'}).click()
+ await expect(page.getByRole('dialog')).toHaveCount(0)
+ expect(state.mutations.filter(m=>m.path.endsWith('/appointments'))).toHaveLength(0)
+})

@@ -472,3 +472,12 @@ test('missing signup trigger aborts foundation without modifying the legacy data
         assert.equal((await legacy.query("select count(*)::int as n from information_schema.columns where table_schema='public' and table_name='services' and column_name='confirmacao_manual'")).rows[0].n,0);
     } finally {await legacy.close();}
 });
+
+test('a single conflicting day rolls back the entire period, leaving the booking and rules intact',async()=>{
+    await book(alice,'09:00','09:45')
+    const other=await dateOffset(25)
+    const bulk=()=>asUser(admin,()=>db.query('insert into public.day_overrides(data,value) values($1,$3),($2,$3) on conflict(data) do update set value=excluded.value',[other,day,JSON.stringify(closedDay)]))
+    await assert.rejects(bulk(),/Regra invalida agendamento/)
+    assert.equal((await db.query('select * from public.day_overrides where data in ($1,$2)',[day,other])).rows.length,0)
+    assert.equal((await db.query('select * from public.appointments where data=$1 and cliente_id=$2',[day,alice])).rows.length,1)
+})

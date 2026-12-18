@@ -1,0 +1,2144 @@
+:root {
+  --base: #080808;
+  --surface: #101010;
+  --light: #fff;
+  --ink: #090909;
+  --gold: #f2b90d;
+  --bar: 0px;
+  --g: clamp(28px, 5.2vw, 112px);
+  --line: #ffffff30;
+  --display: Syncopate, sans-serif;
+  --type: 'Space Grotesk', Arial, sans-serif;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --height: 100svh;
+  --bg: #080808;
+  color-scheme: dark;
+}
+:where(.px) button:focus-visible,
+:where(.px) a:focus-visible {
+  outline: 2px solid #f4b612;
+  outline-offset: 4px;
+}
+:where(.px) button:active {
+  scale: 0.975;
+}
+:where(.px) button {
+  transition:
+    background-color 0.25s,
+    color 0.25s,
+    scale 0.2s,
+    border-color 0.25s;
+}
+:where(.px) img {
+  display: block;
+  max-width: 100%;
+  user-select: none;
+}
+:where(.px) svg {
+  display: block;
+  flex-shrink: 0;
+}
+:where(.px) .caps,
+:where(.px) .head,
+:where(.px) .head nav,
+:where(.px) .hgroup,
+:where(.px) .account,
+:where(.px) .heroActions,
+:where(.px) .heroFloor,
+:where(.px) .cta,
+:where(.px) .subhead,
+:where(.px) .endActions,
+:where(.px) .footline,
+:where(.px) .panelLabel,
+:where(.px) .summary,
+:where(.px) .status,
+:where(.px) .ticketbar,
+:where(.px) .dashTitle,
+:where(.px) .bottomlinks,
+:where(.px) .hist,
+:where(.px) .bookingRow,
+:where(.px) .filter,
+:where(.px) .key {
+  display: flex;
+  align-items: center;
+}
+:where(.px) .weather {
+  position: fixed;
+  inset: 0 0 var(--bar);
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 9;
+}
+:where(.px) .weather canvas {
+  width: 100vw;
+  height: 100dvh;
+}
+:where(.px) #sleigh {
+  position: absolute;
+  left: 0;
+  top: 15%;
+  width: clamp(104px, 11.7vw, 205px);
+  opacity: 0;
+  filter: drop-shadow(0 1px 3px #0003);
+  transition:
+    top 0.45s var(--ease),
+    filter 0.4s;
+}
+:where(.px) .hooves {
+  transform-origin: 25px 28px;
+  animation: run 0.53s infinite alternate ease-in-out;
+}
+:where(.px) .other {
+  animation-direction: alternate-reverse;
+}
+@keyframes run {
+  from {
+    transform: rotate(-13deg) scaleX(0.8);
+  }
+  to {
+    transform: rotate(9deg) scaleX(1.05);
+  }
+}
+:where(.px) .paused .weather {
+  display: none;
+}
+:where(.px) .paused *,
+:where(.px) .paused *:before,
+:where(.px) .paused *:after {
+  transition: none !important;
+  animation: none !important;
+}
+:where(.px) .head,
+:where(.px) .heroFloor,
+:where(.px) .subhead,
+:where(.px) .footline,
+:where(.px) .panelLabel,
+:where(.px) .summary,
+:where(.px) .dashTitle,
+:where(.px) .bottomlinks {
+  justify-content: space-between;
+}
+:where(.px) .head {
+  position: relative;
+  z-index: 5;
+  min-height: clamp(80px, 12svh, 130px);
+  padding: 0 var(--g);
+  width: 100%;
+  gap: 25px;
+}
+:where(.px) .hero .head {
+  position: absolute;
+  inset: 0 0 auto;
+}
+:where(.px) .logo {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-transform: uppercase;
+  font: 700 20px/0.77 var(--display);
+  letter-spacing: -0.067em;
+  transform: skewY(-5deg);
+  padding: 8px 0;
+  transition: transform 0.5s var(--ease);
+}
+:where(.px) .head nav {
+  position: absolute;
+  left: 50%;
+  translate: -50% 0;
+  gap: clamp(25px, 3.3vw, 62px);
+  white-space: nowrap;
+}
+:where(.px) .head nav,
+:where(.px) .account,
+:where(.px) .ink,
+:where(.px) .minor {
+  font-size: 14px;
+  font-weight: 500;
+}
+:where(.px) .account,
+:where(.px) .hgroup {
+  gap: 10px;
+}
+:where(.px) .account,
+:where(.px) .ink {
+  min-height: 44px;
+}
+:where(.px) .ink {
+  position: relative;
+}
+:where(.px) .ink:after {
+  content: '';
+  position: absolute;
+  height: 1px;
+  background: currentColor;
+  bottom: 6px;
+  left: 0;
+  width: 100%;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.48s var(--ease);
+}
+:where(.px) .account svg {
+  width: 18px;
+}
+:where(.px) .mob {
+  display: none;
+}
+:where(.px) .caps {
+  font: 600 11px/1.35 var(--type);
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  gap: 13px;
+}
+:where(.px) .caps i,
+:where(.px) .bell i {
+  display: block;
+  width: 6px;
+  height: 6px;
+  background: var(--gold);
+  border-radius: 50%;
+}
+:where(.px) .tag b {
+  display: block;
+  width: 34px;
+  height: 1px;
+  background: #ffffff80;
+}
+:where(.px) .hero {
+  position: relative;
+  min-height: max(600px, var(--height));
+  height: var(--height);
+  background: var(--base);
+  overflow: hidden;
+  touch-action: pan-y pinch-zoom;
+  isolation: isolate;
+}
+:where(.px) .hero:after,
+:where(.px) .tools,
+:where(.px) .ticket:after {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  width: 100%;
+  pointer-events: none;
+}
+:where(.px) .tools {
+  object-fit: cover;
+  filter: grayscale(1) contrast(1.07) brightness(0.87);
+  object-position: 50% 37%;
+}
+:where(.px) .cinema:after {
+  content: '';
+  background:
+    linear-gradient(90deg, #080808 0%, #080808f5 28%, #080808b0 42%, #08080820 64%, #08080809 80%),
+    linear-gradient(0deg, #050505ed 0%, #05050544 25%, transparent 51%, #0000 68%, #0009 100%);
+}
+:where(.px) .heroText {
+  position: absolute;
+  z-index: 2;
+  top: 51%;
+  left: var(--g);
+  translate: 0 -50%;
+  width: max-content;
+  max-width: 90%;
+}
+:where(.px) .mainlogo,
+:where(.px) .cover h1 {
+  font: 700 min(8.8vw, 15.7svh) / 0.807 var(--display);
+  letter-spacing: -0.077em;
+  text-transform: uppercase;
+  margin-left: -0.054em;
+}
+:where(.px) .mainlogo {
+  transform: skewY(-5deg);
+  margin-block: clamp(54px, 7.9svh, 100px) clamp(48px, 7svh, 84px);
+}
+:where(.px) .hero h1 > span {
+  display: block;
+  overflow: hidden;
+  padding: 0.05em 0.13em 0.05em 0;
+  margin-block: -0.05em;
+}
+:where(.px) .hero h1 em {
+  display: block;
+  font-style: normal;
+}
+:where(.px) .heroActions,
+:where(.px) .endActions {
+  gap: 36px;
+}
+:where(.px) .cta {
+  position: relative;
+  overflow: hidden;
+  gap: 34px;
+  justify-content: space-between;
+  min-height: 59px;
+  padding: 0 25px;
+  background: #f4f4f0;
+  color: var(--base);
+  font: 700 13px/1.1 var(--type);
+  letter-spacing: 0.035em;
+  isolation: isolate;
+  white-space: nowrap;
+}
+:where(.px) .primary {
+  background: var(--gold);
+}
+:where(.px) .cta:before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  transform: translateY(102%);
+  background: var(--light);
+  transition: transform 0.45s var(--ease);
+}
+:where(.px) .cta svg,
+:where(.px) .service svg,
+:where(.px) .hist svg,
+:where(.px) .account svg {
+  transition: transform 0.45s var(--ease);
+}
+:where(.px) .heroActions .ink {
+  font-weight: 500;
+}
+:where(.px) .heroActions .ink:after {
+  transform: none;
+  background: #ffffff66;
+}
+:where(.px) .heroFloor {
+  position: absolute;
+  inset: auto var(--g) clamp(20px, 4.7svh, 60px);
+  z-index: 4;
+}
+:where(.px) .panel h1 {
+  font: 700 clamp(46px, 6.1vw, 116px) / 1.02 var(--display);
+  text-transform: uppercase;
+  letter-spacing: -0.066em;
+  margin: 40px 0;
+}
+:where(.px) .panel h1 span {
+  color: var(--gold);
+}
+:where(.px) .key,
+:where(.px) .footline {
+  font-size: 13px;
+  color: #aaa;
+}
+:where(.px) .service {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 9% 1fr 18% 14% auto;
+  align-items: center;
+  text-align: left;
+  padding: clamp(22px, 3vw, 50px) 0;
+  border-bottom: 1px solid var(--line);
+  font: 400 clamp(16px, 1.5vw, 28px) var(--type);
+  transition:
+    padding 0.55s var(--ease),
+    color 0.4s;
+}
+:where(.px) .service small,
+:where(.px) .service span {
+  font-size: 0.76em;
+  color: #aaa;
+}
+:where(.px) .service strong {
+  font-size: clamp(28px, 3.3vw, 68px);
+  font-weight: 500;
+  letter-spacing: -0.05em;
+}
+:where(.px) .service b {
+  font-weight: 500;
+}
+:where(.px) .service svg {
+  width: 1.4em;
+  height: 1.4em;
+}
+:where(.px) .footline {
+  border-top: 1px solid var(--line);
+  margin-top: 90px;
+  padding: 22px 0;
+}
+
+:where(.px) .panel {
+  min-height: var(--height);
+  background: #0a0a0a;
+}
+:where(.px) .panel .head {
+  border-bottom: 1px solid #ffffff19;
+  min-height: 86px;
+}
+:where(.px) .panel .mode {
+  margin-right: auto;
+  padding: 5px 0 5px 25px;
+  border-left: 1px solid var(--line);
+  font-size: 10px;
+  color: #ccc;
+}
+:where(.px) .bell,
+:where(.px) .initial {
+  position: relative;
+  width: 43px;
+  height: 43px;
+  display: grid;
+  place-items: center;
+}
+:where(.px) .bell i {
+  position: absolute;
+  top: 9px;
+  right: 11px;
+}
+:where(.px) .initial {
+  background: #e9e8e6;
+  color: var(--base);
+  border-radius: 50%;
+  font: 700 14px var(--type);
+}
+:where(.px) .dash {
+  padding: clamp(38px, 6svh, 82px) var(--g) 30px;
+  max-width: 1510px;
+  margin: auto;
+}
+:where(.px) .dash h1 {
+  font-size: clamp(44px, 5.1vw, 84px);
+  margin: 0;
+}
+:where(.px) .dashTitle {
+  margin: 18px 0 38px;
+  gap: 24px;
+}
+:where(.px) .dashTitle .cta {
+  min-height: 51px;
+}
+:where(.px) .dash .caps {
+  font-size: 10px;
+  color: #ccc;
+}
+:where(.px) .customer,
+:where(.px) .manager {
+  display: grid;
+  grid-template-columns: minmax(0, 1.82fr) minmax(280px, 1fr);
+  gap: clamp(18px, 2vw, 36px);
+}
+:where(.px) .ticket,
+:where(.px) .stats,
+:where(.px) .history,
+:where(.px) .agenda {
+  background: #161616;
+  border: 1px solid #ffffff14;
+  position: relative;
+  overflow: hidden;
+  padding: clamp(24px, 2.65vw, 52px);
+  border-radius: 8px;
+}
+:where(.px) .tools {
+  opacity: 0.92;
+  object-position: 75% 62%;
+}
+:where(.px) .ticket:after {
+  content: '';
+  background:
+    linear-gradient(90deg, #101010 4%, #101010db 35%, #10101025 87%),
+    linear-gradient(0deg, #090909ed, transparent 60%);
+}
+:where(.px) .ticketBody {
+  position: relative;
+  z-index: 2;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+:where(.px) .ticketBody strong {
+  font: 500 clamp(24px, 2.1vw, 40px) / 1.1 var(--type);
+  letter-spacing: -0.05em;
+  margin: 38px 0 0;
+}
+:where(.px) .bigtime {
+  font: 600 clamp(80px, 8vw, 138px) / 1.12 var(--type);
+  letter-spacing: -0.067em;
+  margin-left: -0.04em;
+}
+:where(.px) .job {
+  display: flex;
+  gap: 10px;
+  margin: 12px 0 18px;
+  font-size: 15px;
+}
+:where(.px) .job span {
+  color: #aaa;
+}
+:where(.px) .status {
+  font-weight: 500;
+  font-size: 13px;
+  gap: 7px;
+  color: #ddd;
+}
+:where(.px) .status svg {
+  width: 16px;
+  height: 16px;
+}
+:where(.px) .waiting {
+  color: var(--gold);
+}
+:where(.px) .ticketbar {
+  border-top: 1px solid var(--line);
+  margin-top: auto;
+  gap: 32px;
+  width: 100%;
+  padding-top: 12px;
+}
+:where(.px) .ticketbar button:last-child {
+  color: #ccc;
+}
+:where(.px) .ticketBody > .status {
+  margin-bottom: 26px;
+}
+:where(.px) .ticketBody > .cta {
+  margin-top: 32px;
+}
+:where(.px) .history,
+:where(.px) .stats {
+  background: #111;
+}
+:where(.px) .panelLabel {
+  font: 500 24px var(--type);
+  letter-spacing: -0.045em;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 25px;
+}
+:where(.px) .panelLabel svg {
+  color: #bcbcbc;
+}
+:where(.px) .hist,
+:where(.px) .bookingRow {
+  width: 100%;
+  text-align: left;
+  gap: 12px;
+  min-height: 78px;
+  font: 500 18px var(--type);
+  letter-spacing: -0.025em;
+  border-bottom: 1px solid #ffffff21;
+}
+:where(.px) .hist > span:first-child,
+:where(.px) .who {
+  flex: 1;
+}
+:where(.px) .hist small,
+:where(.px) .who small {
+  display: block;
+  font:
+    400 13px Inter,
+    sans-serif;
+  letter-spacing: 0;
+  margin-top: 4px;
+  color: #b2b2b2;
+}
+:where(.px) .history .account {
+  margin-top: 24px;
+}
+:where(.px) .bottomlinks {
+  margin-top: 28px;
+  color: #bdbdbd;
+}
+:where(.px) .manager {
+  align-items: start;
+}
+:where(.px) .agenda {
+  background: var(--surface);
+  padding-block: 24px;
+}
+:where(.px) .datebar,
+:where(.px) .chart {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
+}
+:where(.px) .date {
+  display: grid;
+  place-items: center;
+  gap: 3px;
+  min-height: 71px;
+  background: #ffffff05;
+  border: 1px solid transparent;
+  font: 600 23px var(--type);
+  border-radius: 4px;
+  padding: 7px;
+}
+:where(.px) .date small {
+  font: 500 12px Inter;
+  opacity: 0.8;
+}
+:where(.px) .date[aria-pressed='true'] {
+  background: var(--gold);
+  color: #0a0a0a;
+}
+:where(.px) .filter {
+  gap: 25px;
+  border-bottom: 1px solid var(--line);
+  margin: 14px 0 2px;
+}
+:where(.px) .filter button {
+  font-size: 14px;
+  min-height: 48px;
+  border-bottom: 2px solid transparent;
+  color: #a4a4a4;
+}
+:where(.px) .filter button[aria-pressed='true'] {
+  border-color: var(--gold);
+  color: white;
+}
+:where(.px) .bookingRow time {
+  font: 500 20px var(--type);
+  width: 18%;
+  font-variant-numeric: tabular-nums;
+}
+:where(.px) .bookingRow:last-child {
+  border: none;
+}
+:where(.px) .bookingRow > svg {
+  margin-left: 10px;
+  color: #bbb;
+  width: 17px;
+}
+:where(.px) .empty {
+  padding: 32px 0;
+}
+:where(.px) .stat {
+  margin: 24px 0;
+}
+:where(.px) .stat small {
+  font-size: 14px;
+  color: #c5c5c5;
+}
+:where(.px) .stat strong {
+  font: 500 clamp(40px, 4vw, 76px) / 1.3 var(--type);
+  letter-spacing: -0.054em;
+  display: block;
+}
+:where(.px) .stat b {
+  font-weight: 500;
+  display: inline-block;
+}
+:where(.px) .chart {
+  height: 110px;
+  align-items: end;
+}
+:where(.px) .bar {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  font: 500 13px var(--type);
+  height: 100%;
+}
+:where(.px) .bar span {
+  background: #474747;
+  width: 70%;
+  border-radius: 2px;
+  transition: background 0.3s;
+}
+:where(.px) .bar[aria-pressed='true'] span {
+  background: var(--gold);
+}
+:where(.px) .bar small {
+  color: #ccc;
+}
+:where(.px) .key {
+  margin: 16px 0 22px;
+  justify-content: center;
+  font-size: 12px;
+}
+:where(.px) .summary {
+  border-top: 1px solid var(--line);
+  padding: 14px 0;
+  font-size: 14px;
+  color: #ccc;
+}
+:where(.px) .summary b {
+  color: white;
+}
+@media (hover: hover) and (pointer: fine) {
+  :where(.px) .logo:hover {
+    transform: skewY(0);
+  }
+  :where(.px) .ink:hover:after,
+  :where(.px) .account:hover svg,
+  :where(.px) .hist:hover svg {
+    transform: scaleX(1);
+  }
+  :where(.px) .account:hover,
+  :where(.px) .hist:hover,
+  :where(.px) .bookingRow:hover,
+  :where(.px) .minor:hover,
+  :where(.px) .ink:hover {
+    color: var(--gold);
+  }
+  :where(.px) .cta:hover:before {
+    transform: translateY(0);
+  }
+  :where(.px) .cta:hover svg {
+    transform: rotate(45deg);
+  }
+  :where(.px) .service:hover {
+    padding-inline: 1.4vw;
+    color: var(--gold);
+  }
+  :where(.px) .service:hover svg {
+    transform: rotate(45deg);
+  }
+  :where(.px) .date:hover {
+    border-color: #eee;
+  }
+  :where(.px) .bar:hover span {
+    background: #fff;
+  }
+}
+
+@media (max-width: 1020px) {
+  :where(.px) .head nav {
+    gap: 22px;
+  }
+  :where(.px) .head nav .ink,
+  :where(.px) .head .account {
+    font-size: 13px;
+  }
+  :where(.px) .head {
+    min-height: 90px;
+  }
+  :where(.px) .mainlogo {
+    font-size: 9.2vw;
+  }
+  :where(.px) .heroActions {
+    gap: 19px;
+  }
+  :where(.px) .hero .cta {
+    gap: 20px;
+    padding: 0 20px;
+  }
+  :where(.px) .panel .mode {
+    font-size: 9px;
+  }
+  :where(.px) .status {
+    font-size: 12px;
+  }
+  :where(.px) .bookingRow {
+    gap: 7px;
+  }
+  :where(.px) .bookingRow > svg {
+    margin-left: 0;
+  }
+  :where(.px) .bookingRow time {
+    font-size: 17px;
+  }
+  :where(.px) .chart {
+    gap: 3px;
+  }
+  :where(.px) .who {
+    font-size: 16px;
+  }
+}
+@media (max-width: 800px) {
+  :root {
+    --g: 6vw;
+  }
+  :where(.px) .head nav,
+  :where(.px) .account[aria-label] span {
+    display: none;
+  }
+  :where(.px) .head {
+    min-height: 82px;
+  }
+  :where(.px) .hgroup {
+    gap: 4px;
+  }
+  :where(.px) .hgroup button {
+    width: 44px;
+    justify-content: center;
+  }
+  :where(.px) .hgroup .account svg {
+    width: 21px;
+  }
+  :where(.px) .mob {
+    display: grid;
+    place-items: center;
+    height: 44px;
+  }
+  :where(.px) .mob svg {
+    width: 26px;
+    height: 26px;
+  }
+  :where(.px) .logo {
+    font-size: 18px;
+  }
+  :where(.px) .cinema .slides img {
+    mask-image: none;
+  }
+  :where(.px) .cinema .visual {
+    width: 100%;
+    height: 86%;
+    mask-image: linear-gradient(to bottom, #000 58%, transparent 100%);
+  }
+  :where(.px) .cinema:after {
+    background:
+      linear-gradient(0deg, #080808 14%, #080808d9 26%, #08080855 52%, #08080800 75%, #080808aa 100%),
+      linear-gradient(90deg, #08080899, transparent 75%);
+  }
+  :where(.px) .heroText {
+    top: auto;
+    bottom: 15%;
+    translate: none;
+  }
+  :where(.px) .mainlogo {
+    font-size: 13.9vw;
+    margin-block: 5.4svh 4svh;
+  }
+  :where(.px) .hero .cta {
+    min-height: 54px;
+  }
+  :where(.px) .heroFloor {
+    bottom: 23px;
+  }
+  :where(.px) .tag {
+    font-size: 10px;
+  }
+  :where(.px) .cover {
+    inset: 80px 0 112px;
+  }
+  :where(.px) .cta {
+    min-height: 51px;
+    padding: 0 16px;
+  }
+  :where(.px) .customer,
+  :where(.px) .manager {
+    grid-template-columns: 1fr;
+  }
+  :where(.px) .dash {
+    padding-top: 33px;
+  }
+  :where(.px) .panel .head {
+    min-height: 75px;
+    gap: 14px;
+  }
+  :where(.px) .panel .mode {
+    padding-left: 14px;
+    letter-spacing: 0.1em;
+  }
+  :where(.px) .dashTitle {
+    margin-bottom: 27px;
+  }
+  :where(.px) .dash h1 {
+    font-size: 6vw;
+  }
+  :where(.px) .status {
+    font-size: 13px;
+  }
+  :where(.px) .summary {
+    padding-block: 15px;
+  }
+  :where(.px) .footline {
+    margin-top: 60px;
+  }
+}
+@media (max-width: 560px) {
+  :root {
+    --g: 5.6vw;
+  }
+  :where(.px) .hero {
+    min-height: 515px;
+  }
+  :where(.px) .hero .head {
+    min-height: 75px;
+  }
+  :where(.px) .heroText {
+    bottom: 15.8%;
+  }
+  :where(.px) .hero .cta {
+    gap: 19px;
+    min-height: 51px;
+    padding: 0 18px;
+  }
+  :where(.px) .heroActions .ink {
+    font-size: 13px;
+  }
+  :where(.px) .mainlogo {
+    font-size: 15.4vw;
+    margin-block: 4.3svh 3.75svh;
+  }
+  :where(.px) .caps {
+    font-size: 9px;
+    gap: 9px;
+    letter-spacing: 0.135em;
+  }
+  :where(.px) .tag b {
+    width: 22px;
+  }
+  :where(.px) .heroFloor {
+    bottom: 2.6svh;
+  }
+  :where(.px) .heroFloor .down {
+    font-size: 0;
+    gap: 0;
+    border-radius: 50%;
+    border: 1px solid #fff5;
+    width: 44px;
+    height: 44px;
+    justify-content: center;
+  }
+  :where(.px) .heroFloor .digits i {
+    width: 40px;
+  }
+  :where(.px) .heroFloor .pager {
+    gap: 16px;
+  }
+  :where(.px) .cinema .visual {
+    height: 80%;
+  }
+  :where(.px) .cover h1 {
+    font-size: 18.75vw;
+  }
+  :where(.px) .cover {
+    inset: 74px 0 100px;
+  }
+  :where(.px) .service {
+    grid-template-columns: 1fr 17% 21% auto;
+    gap: 6px;
+    min-height: 76px;
+  }
+  :where(.px) .service small {
+    display: none;
+  }
+  :where(.px) .service strong {
+    font-size: clamp(18px, 5.2vw, 26px);
+  }
+  :where(.px) .service span {
+    font-size: 12px;
+  }
+  :where(.px) .service b {
+    font-size: 16px;
+  }
+  :where(.px) .service svg {
+    width: 18px;
+  }
+  :where(.px) .footline {
+    font-size: 10px;
+  }
+  :where(.px) .account {
+    font-size: 13px;
+  }
+  :where(.px) .endActions {
+    gap: 24px;
+  }
+  :where(.px) .cta {
+    gap: 18px;
+  }
+  :where(.px) .panel .mode {
+    font-size: 8px;
+    padding-left: 10px;
+    letter-spacing: 0.05em;
+  }
+  :where(.px) .panel .logo {
+    font-size: 15px;
+  }
+  :where(.px) .panel .head {
+    gap: 10px;
+  }
+  :where(.px) .panel .initial {
+    width: 36px;
+    height: 36px;
+    font-size: 12px;
+  }
+  :where(.px) .dashTitle {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 20px;
+  }
+  :where(.px) .dashTitle .cta {
+    min-height: 47px;
+  }
+  :where(.px) .dash h1 {
+    font-size: 9.4vw;
+  }
+  :where(.px) .dash .caps {
+    font-size: 9px;
+  }
+  :where(.px) .dashTitle:has(.reset) {
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+  }
+  :where(.px) .ticket,
+  :where(.px) .agenda,
+  :where(.px) .history,
+  :where(.px) .stats {
+    padding: 20px;
+  }
+  :where(.px) .ticketBody strong {
+    margin-top: 28px;
+  }
+  :where(.px) .job {
+    font-size: 14px;
+    gap: 6px;
+  }
+  :where(.px) .ticketbar {
+    padding-top: 5px;
+  }
+  :where(.px) .ticketBody > .status {
+    margin-bottom: 18px;
+  }
+  :where(.px) .bookingRow {
+    min-height: 72px;
+  }
+  :where(.px) .bookingRow > svg {
+    display: none;
+  }
+  :where(.px) .bookingRow time {
+    font-size: 16px;
+  }
+  :where(.px) .bookingRow .status {
+    gap: 4px;
+    font-size: 11px;
+  }
+  :where(.px) .status svg {
+    width: 14px;
+  }
+  :where(.px) .who small {
+    font-size: 11px;
+  }
+  :where(.px) .date {
+    padding: 4px;
+    min-height: 66px;
+    font-size: 20px;
+  }
+  :where(.px) .bottomlinks button {
+    font-size: 12px;
+    gap: 6px;
+  }
+  :where(.px) .filter button {
+    font-size: 13px;
+  }
+  :where(.px) .panelLabel {
+    font-size: 22px;
+  }
+}
+@media (max-width: 374px) {
+  :where(.px) .hero .cta {
+    gap: 13px;
+    padding: 0 13px;
+  }
+  :where(.px) .heroActions {
+    gap: 16px;
+  }
+  :where(.px) .endActions {
+    gap: 13px;
+  }
+  :where(.px) .endActions .cta {
+    font-size: 12px;
+    gap: 10px;
+  }
+  :where(.px) .agenda {
+    padding-inline: 12px;
+  }
+  :where(.px) .bookingRow .status svg {
+    display: none;
+  }
+  :where(.px) .panel .mode {
+    max-width: 86px;
+  }
+  :where(.px) .dashTitle .reset {
+    max-width: 95px;
+  }
+  :where(.px) .job {
+    font-size: 13px;
+  }
+  :where(.px) .hist {
+    font-size: 16px;
+  }
+  :where(.px) .service {
+    grid-template-columns: 1fr 17% 21% auto;
+  }
+  :where(.px) .bigtime {
+    font-size: 67px;
+  }
+}
+@media (max-height: 670px) and (min-width: 801px) {
+  :where(.px) .hero {
+    min-height: 510px;
+  }
+  :where(.px) .head {
+    min-height: 68px;
+  }
+  :where(.px) .heroFloor {
+    bottom: 18px;
+  }
+  :where(.px) .mainlogo {
+    margin-block: 44px 39px;
+  }
+  :where(.px) .hero .cta {
+    min-height: 49px;
+  }
+  :where(.px) .cover {
+    inset: 72px 0 32px;
+  }
+  :where(.px) .studio h1 {
+    font-size: 23svh;
+  }
+}
+@media (max-height: 540px) {
+  :where(.px) .hero {
+    min-height: 492px;
+  }
+  :where(.px) .mainlogo {
+    font-size: min(14.5vw, 78px);
+  }
+  :where(.px) .hero .head {
+    min-height: 64px;
+  }
+  :where(.px) .heroText {
+    bottom: 18%;
+  }
+  :where(.px) .cover {
+    inset: 65px 0 72px;
+  }
+  :where(.px) .heroFloor {
+    bottom: 15px;
+  }
+  :where(.px) .cover h1 {
+    font-size: min(16vw, 99px);
+  }
+}
+:where(.px) #snow {
+  mask-image: linear-gradient(0deg, transparent 0, #000 25%);
+}
+:where(.px) .ticket .bigtime {
+  letter-spacing: -0.045em;
+}
+:where(.px) .panel h1 {
+  letter-spacing: -0.052em;
+}
+:where(.px) .hero .tag {
+  color: white;
+  text-shadow: 0 1px 6px #0009;
+}
+:where(.px) .chapter {
+  position: relative;
+  height: calc(var(--height) * 2.66);
+}
+:where(.px) .stage,
+:where(.px) .reelStage {
+  height: var(--height);
+  width: 100%;
+  position: sticky;
+  top: 0;
+  overflow: hidden;
+  isolation: isolate;
+}
+:where(.px) .stage {
+  background: #080808;
+}
+:where(.px) .hero.cinema {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  min-height: 0;
+  background: none;
+  pointer-events: none;
+}
+:where(.px) .hero button {
+  pointer-events: auto;
+}
+:where(.px) .hero[inert] button {
+  pointer-events: none;
+}
+:where(.px) .cinema:after {
+  display: none;
+}
+:where(.px) .hero .heroText {
+  top: 52%;
+}
+:where(.px) .aperture {
+  position: absolute;
+  inset: 0 auto auto 0;
+  overflow: hidden;
+  isolation: isolate;
+  background: #090909;
+  will-change: transform;
+}
+:where(.px) .shade,
+:where(.px) .coverPhoto,
+:where(.px) .innerFrame,
+:where(.px) .innerFrame img,
+:where(.px) .finalPhoto,
+:where(.px) .finalPhoto img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+:where(.px) .coverPhoto {
+  object-position: center 26%;
+  filter: grayscale(1) brightness(0.86) contrast(1.08);
+}
+:where(.px) .shade {
+  background:
+    linear-gradient(0deg, #070707e3, transparent 40%, transparent 76%, #040404ad),
+    linear-gradient(90deg, #080808c7 3%, #08080800 56%);
+}
+:where(.px) .innerFrame {
+  background: #111;
+  overflow: hidden;
+  will-change: clip-path;
+}
+:where(.px) .innerFrame img {
+  object-position: 47% 15%;
+  filter: grayscale(1) contrast(1.05);
+}
+:where(.px) .mainlogo {
+  font-size: min(8.85vw, 15.7svh);
+}
+:where(.px) .place,
+:where(.px) .scrollcue {
+  font-size: 10px;
+  color: #eee;
+  letter-spacing: 0.19em;
+}
+:where(.px) .place b {
+  height: 1px;
+  background: #f2b90d;
+  width: 26px;
+}
+:where(.px) .scrollcue span {
+  position: relative;
+  display: block;
+  width: 1px;
+  height: 46px;
+  background: #fff4;
+  overflow: hidden;
+}
+:where(.px) .scrollcue span:after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: white;
+  animation: slip 2s cubic-bezier(0.55, 0, 0.3, 1) infinite;
+}
+@keyframes slip {
+  from {
+    transform: translateY(-100%);
+  }
+  to {
+    transform: translateY(106%);
+  }
+}
+:where(.px) .biog {
+  position: absolute;
+  left: 52%;
+  top: 50%;
+  width: 43%;
+  translate: 0 -50%;
+}
+:where(.px) .biog h2,
+:where(.px) .menuBody h2,
+:where(.px) .rollHead h2,
+:where(.px) .footCopy h2 {
+  font: 700 4.42vw/0.99 var(--display);
+  letter-spacing: -0.076em;
+  text-transform: uppercase;
+  margin: 36px 0;
+}
+:where(.px) .biog h2 span {
+  display: block;
+}
+:where(.px) .biog p {
+  font: 400 clamp(17px, 1.48vw, 26px) / 1.45 var(--type);
+  letter-spacing: -0.024em;
+  color: #c5c5c4;
+  max-width: 23em;
+}
+:where(.px) .biog em,
+:where(.px) .menuBody em,
+:where(.px) .rollHead em,
+:where(.px) .footCopy em {
+  font-style: normal;
+  color: var(--gold);
+}
+:where(.px) .biog .caps,
+:where(.px) .footCopy .caps {
+  color: #ddd;
+}
+:where(.px) .paper {
+  background: #e9e8e3;
+  color: #111;
+  padding: clamp(84px, 10vw, 174px) var(--g);
+  display: grid;
+  grid-template-columns: 34% minmax(0, 1fr);
+  gap: 7%;
+  align-items: center;
+}
+:where(.px) .menuArt {
+  overflow: hidden;
+  position: relative;
+  aspect-ratio: 0.79;
+  align-self: stretch;
+  background: #151515;
+  width: 100%;
+}
+:where(.px) .menuArt img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  filter: grayscale(1);
+  object-fit: cover;
+  object-position: center 80%;
+}
+:where(.px) .monogram {
+  position: absolute;
+  top: 7%;
+  left: -3%;
+  font: 700 11.5vw/1 var(--display);
+  letter-spacing: -0.09em;
+  color: white;
+  mix-blend-mode: difference;
+}
+:where(.px) .menuBody h2 {
+  font-size: 5.7vw;
+}
+:where(.px) .menuBody .service {
+  position: relative;
+  padding: clamp(23px, 2.45vw, 48px) 0;
+  grid-template-columns: 9% 1fr 15% 18% auto;
+  border: none;
+  transition: color 0.24s;
+}
+:where(.px) .menuBody .service:after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: #15151554;
+  scale: var(--rule, 1) 1;
+  transform-origin: left;
+}
+:where(.px) .menuBody .service strong {
+  font-size: clamp(22px, 2.31vw, 52px);
+  translate: calc(var(--lit, 0) * 0.36em) 0;
+}
+:where(.px) .menuBody .service b {
+  font-size: clamp(15px, 1.43vw, 26px);
+}
+:where(.px) .menuBody .service small,
+:where(.px) .menuBody .service > span {
+  color: #484848;
+}
+:where(.px) .menuBody .service svg {
+  rotate: calc(var(--lit, 0) * 45deg);
+  color: #101010;
+}
+:where(.px) .menuBody .service:hover,
+:where(.px) .paper .allServices:hover {
+  color: #765408;
+}
+:where(.px) .allServices {
+  margin-top: 24px;
+}
+:where(.px) .reel {
+  height: calc(var(--height) * 3.85);
+  position: relative;
+  background: #0a0a0a;
+}
+:where(.px) .reelStage {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4.5svh;
+}
+:where(.px) .rollHead {
+  display: flex;
+  align-items: baseline;
+  gap: 2vw;
+  padding-inline: var(--g);
+  justify-content: space-between;
+}
+:where(.px) .rollHead h2 {
+  font-size: 4.85vw;
+  margin: 0;
+}
+:where(.px) .rollHead .caps {
+  display: none;
+}
+:where(.px) .reelNo {
+  font: 500 16px var(--type);
+  color: #999;
+  display: flex;
+  gap: 14px;
+  align-items: center;
+}
+:where(.px) .reelNo strong {
+  display: inline-block;
+  font-weight: 500;
+  color: #fff;
+}
+:where(.px) .reelNo i {
+  width: 42px;
+  height: 1px;
+  background: #fff6;
+}
+:where(.px) .track {
+  display: flex;
+  width: max-content;
+  gap: min(4vw, 75px);
+  will-change: transform;
+}
+:where(.px) .track figure {
+  margin: 0;
+  position: relative;
+  width: min(48vw, 59svh);
+  flex: none;
+  transform-origin: center;
+  will-change: transform;
+}
+:where(.px) .negative {
+  overflow: hidden;
+  aspect-ratio: 1.06;
+  background: #161616;
+}
+:where(.px) .negative img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: grayscale(1);
+}
+:where(.px) .track figcaption {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  margin-top: 16px;
+  text-transform: uppercase;
+  font: 500 11px var(--type);
+  letter-spacing: 0.14em;
+  color: #ccc;
+}
+:where(.px) .track figcaption i {
+  height: 1px;
+  flex: 1;
+  background: #444;
+}
+:where(.px) .perforation {
+  height: 8px;
+  width: 160vw;
+  background: repeating-linear-gradient(90deg, #ffffff4b 0 1px, transparent 1px 16px);
+}
+:where(.px) .finale {
+  isolation: isolate;
+  position: relative;
+  overflow: hidden;
+  min-height: var(--height);
+  padding: 0 var(--g);
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  background: #161616;
+}
+:where(.px) .finalPhoto {
+  z-index: -1;
+}
+:where(.px) .finalPhoto img {
+  filter: grayscale(1);
+  opacity: 0.64;
+  object-position: center 73%;
+}
+:where(.px) .finalPhoto:after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(0deg, #0b0b0bf5 0%, #06060655 60%, #1112), linear-gradient(90deg, #050505d0, transparent 80%);
+}
+:where(.px) .footCopy {
+  margin: auto 0;
+  padding: clamp(64px, 8svh, 116px) 0;
+}
+:where(.px) .footCopy h2 {
+  font-size: 6vw;
+}
+:where(.px) .finale .footline {
+  margin-top: 0;
+}
+:where(.px) .endMark {
+  font: 700 21.2vw/0.84 var(--display);
+  letter-spacing: -0.087em;
+  text-align: center;
+  overflow: hidden;
+  display: flex;
+  justify-content: center;
+  padding-bottom: 0.06em;
+}
+:where(.px) .endMark span {
+  display: block;
+}
+:where(.px) .paused .scrollcue {
+  display: none;
+}
+@media (max-width: 800px) {
+  :where(.px) .hero .heroText {
+    top: auto;
+    bottom: 14%;
+  }
+  :where(.px) .hero .mainlogo {
+    font-size: 14.4vw;
+  }
+  :where(.px) .shade {
+    background: linear-gradient(0deg, #080808ea, transparent 56%, #0009);
+  }
+  :where(.px) .heroFloor {
+    bottom: 3.2svh;
+  }
+  :where(.px) .place,
+  :where(.px) .scrollcue {
+    font-size: 9px;
+    letter-spacing: 0.12em;
+  }
+  :where(.px) .scrollcue span {
+    height: 28px;
+  }
+  :where(.px) .biog {
+    top: 55%;
+    left: var(--g);
+    width: 87%;
+    translate: none;
+  }
+  :where(.px) .biog h2 {
+    font-size: clamp(33px, min(8.9vw, 6.5svh), 65px);
+    margin: 2.7svh 0;
+  }
+  :where(.px) .biog p {
+    font-size: clamp(15px, 2.25svh, 22px);
+    max-width: 29em;
+  }
+  :where(.px) .innerFrame img {
+    object-position: 50% 18%;
+  }
+  :where(.px) .paper {
+    grid-template-columns: 1fr;
+    gap: 36px;
+    padding: 60px var(--g);
+  }
+  :where(.px) .menuArt {
+    aspect-ratio: 2.35;
+  }
+  :where(.px) .monogram {
+    font-size: 18vw;
+  }
+  :where(.px) .menuBody h2 {
+    font-size: 9vw;
+    margin: 24px 0;
+  }
+  :where(.px) .menuBody .service {
+    grid-template-columns: 9% 1fr 15% 18% auto;
+  }
+  :where(.px) .menuBody .service strong {
+    font-size: clamp(20px, 4.5vw, 31px);
+  }
+  :where(.px) .track figure {
+    width: min(75vw, 54svh);
+  }
+  :where(.px) .negative {
+    aspect-ratio: 0.83;
+  }
+  :where(.px) .rollHead h2 {
+    font-size: 7.7vw;
+  }
+  :where(.px) .reelNo {
+    font-size: 13px;
+    gap: 7px;
+  }
+  :where(.px) .reelNo i {
+    width: 26px;
+  }
+  :where(.px) .track {
+    gap: 6vw;
+  }
+  :where(.px) .reelStage {
+    gap: 5svh;
+  }
+  :where(.px) .footCopy h2 {
+    font-size: 9.5vw;
+  }
+  :where(.px) .finale .footline {
+    margin-top: 0;
+  }
+  :where(.px) .endMark {
+    font-size: 20.6vw;
+  }
+  :where(.px) .finale {
+    min-height: 82svh;
+  }
+  :where(.px) .track figcaption {
+    font-size: 10px;
+  }
+}
+@media (max-width: 560px) {
+  :where(.px) .hero .mainlogo {
+    font-size: 15.45vw;
+  }
+  :where(.px) .place {
+    display: none;
+  }
+  :where(.px) .heroFloor {
+    justify-content: start;
+  }
+  :where(.px) .scrollcue {
+    flex-direction: row-reverse;
+  }
+  :where(.px) .menuBody .service {
+    grid-template-columns: 1fr 16% 20% auto;
+    gap: 4px;
+  }
+  :where(.px) .menuBody .service strong {
+    font-size: clamp(17px, 4.95vw, 26px);
+  }
+  :where(.px) .menuBody .service small {
+    display: none;
+  }
+  :where(.px) .menuBody .service strong {
+    translate: none;
+  }
+  :where(.px) .menuArt {
+    aspect-ratio: 1.52;
+  }
+  :where(.px) .reelNo i {
+    width: 17px;
+  }
+  :where(.px) .rollHead h2 {
+    font-size: 7.65vw;
+  }
+  :where(.px) .finale {
+    min-height: 75svh;
+  }
+  :where(.px) .footCopy h2 {
+    font-size: 9vw;
+  }
+  :where(.px) .track figure {
+    width: min(77vw, 50svh);
+  }
+  :where(.px) .endMark {
+    font-size: 20.25vw;
+  }
+  :where(.px) .rollHead {
+    align-items: center;
+  }
+}
+@media (max-width: 374px) {
+  :where(.px) .menuBody .service b {
+    font-size: 14px;
+  }
+  :where(.px) .menuBody .service span {
+    font-size: 11px;
+  }
+  :where(.px) .biog p {
+    font-size: 14px;
+  }
+}
+:where(.px) :is(.paused, .short) .chapter,
+:where(.px) :is(.paused, .short) .reel {
+  height: auto;
+}
+:where(.px) :is(.paused, .short) .stage,
+:where(.px) :is(.paused, .short) .reelStage {
+  height: auto;
+  position: relative;
+}
+:where(.px) :is(.paused, .short) .hero.cinema {
+  position: relative;
+  height: max(500px, var(--height));
+}
+:where(.px) :is(.paused, .short) .aperture {
+  inset: 0 0 auto auto;
+  height: max(500px, var(--height));
+  width: 77%;
+  mask-image: linear-gradient(90deg, transparent, #000 50%);
+}
+:where(.px) :is(.paused, .short) .innerFrame {
+  display: none;
+}
+:where(.px) :is(.paused, .short) .biog {
+  position: static;
+  width: 100%;
+  padding: 6vw var(--g);
+  translate: none;
+  display: block;
+}
+:where(.px) :is(.paused, .short) .track {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  padding: 0 var(--g);
+  gap: 28px 4vw;
+}
+:where(.px) :is(.paused, .short) .track figure {
+  width: 100%;
+}
+:where(.px) :is(.paused, .short) .reelStage {
+  padding: 70px 0;
+}
+:where(.px) :is(.paused, .short) .reelNo {
+  display: none;
+}
+:where(.px) :is(.paused, .short) .fallbackPic {
+  display: block;
+  margin-block: 16px;
+  width: min(440px, 100%);
+  max-height: 50svh;
+  filter: grayscale(1);
+  object-fit: cover;
+  object-position: 50% 18%;
+}
+:where(.px) .fallbackPic {
+  display: none;
+}
+@media (max-width: 800px) {
+  :where(.px) :is(.paused, .short) .aperture {
+    width: 100%;
+    mask-image: linear-gradient(#000 40%, transparent 90%);
+  }
+}
+:where(.px) .panel {
+  --pad: clamp(22px, 3.6vw, 72px);
+}
+:where(.px) .panel .head {
+  padding: 0 var(--pad);
+  min-height: 78px;
+}
+:where(.px) .shell {
+  display: grid;
+  grid-template-columns: minmax(206px, 17.2vw) minmax(0, 1fr);
+  max-width: 1960px;
+  margin-inline: auto;
+}
+:where(.px) .compact .shell {
+  grid-template-columns: 82px minmax(0, 1fr);
+}
+:where(.px) .side {
+  border-right: 1px solid #ffffff18;
+  padding: 25px 14px;
+  min-height: calc(var(--height) - 78px);
+  background: #0c0c0c;
+}
+:where(.px) .side nav {
+  position: sticky;
+  top: 12px;
+}
+:where(.px) .sideLogo,
+:where(.px) .navEntry {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  width: 100%;
+  height: 47px;
+  white-space: nowrap;
+  padding: 0 14px;
+  border-radius: 4px;
+  text-align: left;
+  font-size: clamp(13px, 1.02vw, 17px);
+  color: #bdbdbd;
+  transition:
+    background 0.28s,
+    color 0.28s;
+}
+:where(.px) .sideLogo {
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  font-size: 11px;
+  font-weight: 600;
+  margin-bottom: 16px;
+}
+:where(.px) .collapse {
+  display: grid;
+  place-items: center;
+  height: 42px;
+}
+:where(.px) .sideLogo svg,
+:where(.px) .navEntry svg {
+  width: 18px;
+}
+:where(.px) .navEntry[aria-current] {
+  background: #ffffff0c;
+  color: #fff;
+}
+:where(.px) .navEntry[aria-current] svg {
+  color: var(--gold);
+}
+:where(.px) .navEntry:hover {
+  background: #ffffff0d;
+  color: #fff;
+}
+:where(.px) .navEntry b {
+  color: var(--gold);
+  margin-left: auto;
+  font-weight: 500;
+}
+:where(.px) .compact .side span,
+:where(.px) .compact .side b {
+  display: none;
+}
+:where(.px) .side > .navEntry {
+  margin-top: 36px;
+}
+:where(.px) .panel .dash {
+  padding: clamp(28px, 5svh, 84px) var(--pad) 28px;
+  width: 100%;
+  min-width: 0;
+}
+:where(.px) .panel .dash h1 {
+  font-size: clamp(32px, 4.4vw, 84px);
+}
+:where(.px) .panel .dash h1.long {
+  font-size: clamp(25px, 3.38vw, 63px);
+  overflow-wrap: anywhere;
+}
+:where(.px) .panel .dashTitle {
+  margin: 16px 0 30px;
+}
+:where(.px) .panel .dashTitle .cta {
+  gap: 20px;
+}
+:where(.px) .drawerBtn {
+  display: none;
+}
+:where(.px) .panelKicker {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+:where(.px) .panel .customer,
+:where(.px) .panel .manager {
+  grid-template-columns: minmax(0, 1.69fr) minmax(255px, 1fr);
+  gap: 22px;
+}
+:where(.px) .sheet {
+  border-radius: 8px;
+  background: #131313;
+  border: 1px solid #ffffff14;
+  padding: clamp(22px, 2.25vw, 48px);
+  min-width: 0;
+}
+:where(.px) .sheet + .sheet,
+:where(.px) .customer + .sheet {
+  margin-top: 24px;
+}
+:where(.px) .sheet h3 {
+  font: 500 21px var(--type);
+  margin-top: 30px;
+}
+:where(.px) .sheet .panelLabel small {
+  font: 400 13px Inter;
+  letter-spacing: 0;
+  color: #bdbdbd;
+}
+:where(.px) .ticket,
+:where(.px) .stats,
+:where(.px) .history,
+:where(.px) .agenda {
+  padding: clamp(20px, 2.25vw, 52px);
+}
+:where(.px) .bookingRow .who i {
+  color: var(--gold);
+  font-style: normal;
+}
+:where(.px) .panel .stat strong {
+  font-size: clamp(37px, 3.6vw, 60px);
+}
+:where(.px) .sheet .summary,
+:where(.px) .summary {
+  gap: 8px;
+}
+:where(.px) .sheet .summary b {
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+:where(.px) .bookingRow .who,
+:where(.px) .hist > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+:where(.px) .bookingRow .who {
+  padding: 9px 0;
+}
+:where(.px) .hist {
+  padding-block: 12px;
+}
+:where(.px) .hist span {
+  line-height: 1.25;
+  text-align: left;
+}
+:where(.px) .sheet .summary:last-child {
+  padding-bottom: 0;
+}
+:where(.px) .hist .initial {
+  flex: none;
+}
+:where(.px) .dot {
+  height: 8px;
+  width: 8px;
+  display: inline-block;
+  border-radius: 50%;
+  background: var(--gold);
+}
+:where(.px) .sheet > .account {
+  margin-top: 18px;
+}
+:where(.px) .summary + .cta,
+:where(.px) .panel .cta {
+  white-space: normal;
+}
+:where(.px) .ticket .job {
+  display: block;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+:where(.px) .ticket .job span {
+  padding: 0 4px;
+}
+:where(.px) .filter + .datebar {
+  margin-top: 18px;
+}
+:where(.px) .panel .filter {
+  gap: clamp(14px, 2vw, 44px);
+}
+:where(.px) .panel .hist:hover svg,
+:where(.px) .panel .bookingRow:hover > svg {
+  translate: 3px 0;
+}
+:where(.px) .panel .hist svg,
+:where(.px) .panel .bookingRow > svg {
+  transition: translate 0.25s var(--ease);
+}
+:where(.px) .panel .date[aria-pressed='true'] {
+  animation: pickDay 0.42s var(--ease);
+}
+@keyframes pickDay {
+  from {
+    transform: scale(0.92);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+@media (min-width: 1101px) and (max-width: 1230px) {
+  :where(.px) .panel .customer,
+  :where(.px) .panel .manager {
+    grid-template-columns: minmax(0, 1.55fr) minmax(228px, 1fr);
+  }
+  :where(.px) .panel .filter button {
+    font-size: 12px;
+  }
+  :where(.px) .panel .filter {
+    gap: 15px;
+  }
+  :where(.px) .status {
+    font-size: 12px;
+  }
+}
+@media (max-width: 1100px) {
+  :where(.px) .shell,
+  :where(.px) .compact .shell {
+    display: block;
+  }
+  :where(.px) .side {
+    display: none;
+  }
+  :where(.px) .drawerBtn {
+    display: flex;
+    height: 38px;
+    min-height: 38px;
+  }
+  :where(.px) .panel .dash {
+    padding-top: 18px;
+  }
+  :where(.px) .panel .dashTitle {
+    margin-top: 16px;
+  }
+  :where(.px) .panel .head {
+    min-height: 70px;
+  }
+}
+@media (max-width: 800px) {
+  :where(.px) .panel .dash h1 {
+    font-size: 6vw;
+  }
+  :where(.px) .panel .dash h1.long {
+    font-size: 4.6vw;
+  }
+  :where(.px) .panel .customer,
+  :where(.px) .panel .manager {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  :where(.px) .panel .dashTitle {
+    margin-bottom: 22px;
+  }
+  :where(.px) .panel .filter {
+    gap: 18px;
+  }
+  :where(.px) .panel .dashTitle .cta {
+    min-height: 44px;
+  }
+  :where(.px) .panel .initial {
+    width: 36px;
+    height: 36px;
+    font-size: 12px;
+  }
+  :where(.px) .panel .dash h1.long {
+    max-width: 100%;
+  }
+  :where(.px) .panel .metrics {
+    gap: 10px;
+  }
+  :where(.px) .panel .metrics > div {
+    padding: 18px 14px;
+  }
+}
+@media (max-width: 560px) {
+  :where(.px) .panel {
+    --pad: 5.4vw;
+  }
+  :where(.px) .panel .dash {
+    padding-top: 10px;
+  }
+  :where(.px) .panel .dash h1 {
+    font-size: 9.25vw;
+  }
+  :where(.px) .panel .dash h1.long {
+    font-size: 6.98vw;
+  }
+  :where(.px) .panel .dashTitle {
+    margin-block: 16px 22px;
+    gap: 12px;
+  }
+  :where(.px) .panel .dashTitle .cta {
+    min-height: 45px;
+  }
+  :where(.px) .sheet,
+  :where(.px) .agenda {
+    padding: 16px;
+  }
+  :where(.px) .sheet .summary {
+    font-size: 13px;
+  }
+  :where(.px) .panel .sheet .slots {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  :where(.px) .panel .filter {
+    gap: 4vw;
+  }
+  :where(.px) .panel .filter button {
+    font-size: clamp(11px, 3vw, 13px);
+  }
+  :where(.px) .panelLabel {
+    font-size: 20px;
+    gap: 8px;
+  }
+  :where(.px) .panelLabel small {
+    font-size: 12px;
+  }
+  :where(.px) .hist {
+    font-size: 16px;
+    min-height: 68px;
+  }
+  :where(.px) .dash .caps {
+    font-size: 9px;
+  }
+  :where(.px) .panel .dashTitle > .account {
+    min-height: 33px;
+  }
+  :where(.px) .bookingRow .who {
+    font-size: 15px;
+  }
+  :where(.px) .who small {
+    font-size: 12px;
+  }
+  :where(.px) .status {
+    gap: 4px;
+    font-size: 11px;
+  }
+  :where(.px) .ticket .bigtime {
+    font-size: 76px;
+  }
+  :where(.px) .panel .agenda .bookingRow time,
+  :where(.px) .panel .sheet .bookingRow time {
+    font-size: 15px;
+    width: 19%;
+  }
+}
+@media (max-width: 365px) {
+  :where(.px) .sheet,
+  :where(.px) .agenda {
+    padding: 13px;
+  }
+  :where(.px) .panel .filter {
+    gap: 10px;
+  }
+  :where(.px) .panel .filter button {
+    font-size: 10.5px;
+  }
+  :where(.px) .ticketbar {
+    gap: 17px;
+  }
+  :where(.px) .ticket .bigtime {
+    font-size: 64px;
+  }
+  :where(.px) .panel .dash h1.long {
+    font-size: 6.8vw;
+  }
+  :where(.px) .sheet .summary {
+    font-size: 12px;
+  }
+  :where(.px) .bookingRow .who {
+    font-size: 14px;
+  }
+  :where(.px) .panel .head .mode {
+    font-size: 8px;
+  }
+  :where(.px) .dash .caps {
+    font-size: 8px;
+  }
+  :where(.px) .panel .bookingRow time {
+    width: 20%;
+  }
+  :where(.px) .panel .date {
+    font-size: 18px;
+  }
+}
+
+:where(.px) .panel .hist,
+:where(.px) .panel .bookingRow {
+  padding-right: 5px;
+}
+:where(.px) .side > .navEntry {
+  display: none;
+}
+@media (hover: none) {
+  :where(.px) .panel .hist:hover svg,
+  :where(.px) .panel .bookingRow:hover > svg {
+    translate: none;
+  }
+}
+@media (min-width: 801px) {
+  :where(.px) .coverPhoto {
+    mask-image: linear-gradient(90deg, transparent, #000 16%);
+  }
+}
+:where(.px) .innerFrame img {
+  object-position: 43% 12%;
+}
+:where(.px) .panel .date[aria-pressed='true'] {
+  animation-duration: 0.35s;
+}
+:where(.px) .panel .dashTitle .cta {
+  min-height: 49px;
+}

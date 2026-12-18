@@ -1,3 +1,4 @@
+import { bahiaDate } from '../../lib/bookingRules'
 import { Fragment, useState } from 'react';
 import availabilityStore from '../../stores/availabilityStore';
 import DataState from '../../components/DataState';
@@ -20,7 +21,7 @@ function formatDataCurta(d) { const [, m, dd] = d.split('-'); return `${dd}/${m}
 export default function AdminCalendario() {
     useStoreSync();
     const [visao, setVisao] = useState('semana');
-    const [dataRef, setDataRef] = useState(new Date());
+    const [dataRef, setDataRef] = useState(()=>new Date(bahiaDate()+'T12:00:00'));
 
     const { appointments: sbApps, loading, error, refetch } = useSupabaseAppointments();
 
@@ -44,7 +45,7 @@ export default function AdminCalendario() {
         setDataRef(d);
     }
 
-    function irHoje() { setDataRef(new Date()); }
+    function irHoje() { setDataRef(new Date(bahiaDate()+'T12:00:00')); }
 
     // ─── Gerar dias visíveis ───
     function getDiasVisiveis() {
@@ -115,7 +116,7 @@ export default function AdminCalendario() {
 
     const diasVisiveis = getDiasVisiveis();
     const slots = getSlots();
-    const hojeKey = toDateKey(new Date());
+    const hojeKey = bahiaDate();
 
     // Título da navegação
     function getTitulo() {
@@ -135,7 +136,7 @@ export default function AdminCalendario() {
             <DataState loading={loading} error={error} retry={refetch} />
             {/* Header */}
             <div className="mb-12">
-                <span className="text-[10px] font-bold uppercase tracking-[1em] text-primary mb-3 block">Timeline</span>
+                <span className="text-[10px] font-bold uppercase tracking-[1em] text-primary mb-3 block">Agenda</span>
                 <h1 className="font-display font-bold text-2xl sm:text-3xl md:text-5xl uppercase tracking-tighter">Calendário</h1>
             </div>
 
@@ -190,7 +191,7 @@ export default function AdminCalendario() {
 
             {/* Grid do calendário */}
             <div className="overflow-x-auto">
-                <div className={`grid min-w-[600px] ${visao === 'dia' ? 'grid-cols-[80px_1fr]' : 'grid-cols-[80px_repeat(7,1fr)]'}`}>
+                <div className={`grid ${visao === 'dia' ? 'grid-cols-[80px_1fr]' : 'min-w-[800px] grid-cols-[80px_repeat(7,1fr)]'}`}>
                     {/* Header das colunas */}
                     <div className="border-b border-white/10 p-2" /> {/* canto vazio */}
                     {diasVisiveis.map(dia => {
@@ -201,7 +202,7 @@ export default function AdminCalendario() {
                         const numAg = getAgendamentosDia(dk).length;
 
                         return (
-                            <div key={dk} className={`border-b border-l border-white/5 p-4 text-center ${isHoje ? 'bg-primary/5' : 'bg-black'} transition-colors`}>
+                            <button type="button" aria-label={"Ver dia "+formatDataCurta(dk)} onClick={()=>{setDataRef(dia);setVisao("dia")}} key={dk} className={`border-b border-l border-white/5 p-3 text-center ${isHoje ? 'bg-primary/5' : 'bg-black'} transition-colors`}>
                                 <span className={`text-[10px] font-bold uppercase tracking-widest block mb-1 ${isHoje ? 'text-primary' : 'text-zinc-500'}`}>
                                     {DIAS_SEMANA[dia.getDay()]}
                                 </span>
@@ -209,11 +210,11 @@ export default function AdminCalendario() {
                                     {dia.getDate()}
                                 </span>
                                 {bloqueado ? (
-                                    <span className="flex items-center justify-center gap-1.5 text-[9px] font-bold uppercase tracking-widest text-red-400 mt-2 bg-red-500/10 py-1 rounded-sm"><Lock size={8} /> Box Fechado</span>
+                                    <span className="flex items-center justify-center gap-1.5 text-[9px] font-bold uppercase tracking-widest text-red-400 mt-2 bg-red-500/10 py-1 rounded-sm"><Lock size={8} /> Fechado</span>
                                 ) : numAg > 0 ? (
                                     <span className="text-[9px] font-bold uppercase tracking-widest text-primary mt-2 block bg-primary/10 py-1 rounded-sm">{numAg} agend.</span>
                                 ) : <div className="h-6 mt-2" />}
-                            </div>
+                            </button>
                         );
                     })}
 
