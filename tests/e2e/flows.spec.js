@@ -733,7 +733,7 @@ test('home booking preserves intent through login and opens the live catalog',as
 })
 
 
-test('selected service survives login and the user can still go back to the catalog',async({page})=>{
+test('selected service survives login and opens the date picker',async({page})=>{
  await mockBackend(page)
  await page.goto('/')
  await page.locator('.menuRows .service').first().click()
@@ -752,4 +752,34 @@ test('barber can dismiss cancellation without changing an appointment',async({pa
  await page.getByRole('dialog').getByRole('button',{name:'Voltar'}).click()
  await expect(page.getByRole('dialog')).toHaveCount(0)
  expect(state.mutations.filter(m=>m.path.endsWith('/appointments'))).toHaveLength(0)
+})
+
+test.describe('mobile calendar gestures',()=>{
+    test.use({viewport:{width:393,height:851},hasTouch:true,isMobile:true})
+    test('the first tap after a horizontal swipe selects the entire period without writing', async({page})=>{
+        const state=await mockBackend(page,{admin:true})
+        await login(page)
+        await page.waitForURL('**/admin')
+        await page.goto('/admin/disponibilidade')
+        const grid=page.locator('.month-map')
+        await grid.scrollIntoViewIfNeeded()
+        const first=()=>grid.locator('[data-date]').first().getAttribute('data-date')
+        const start=await first()
+        const box=await grid.boundingBox()
+        const cdp=await page.context().newCDPSession(page)
+        const touch=(type,x)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[{x,y:box.y+box.height/2}]})
+        await touch('touchStart',box.x+box.width-25)
+        for(let i=1;i<=8;i++)await touch('touchMove',box.x+box.width-25-i*27)
+        await touch('touchEnd')
+        await expect.poll(first).not.toBe(start)
+        const tap=name=>page.getByRole('button',{name,exact:true}).tap()
+        await tap('Período')
+        await expect(page.getByRole('button',{name:'Período',exact:true})).toHaveAttribute('aria-pressed','true')
+        await tap('1')
+        await tap('10')
+        await expect(grid.locator('[aria-pressed=true]')).toHaveCount(10)
+        await tap('Fechar período')
+        await expect(page.getByRole('button',{name:'Confirmar fechamento'})).toBeVisible()
+        expect(state.mutations.filter(m=>m.path.endsWith('/day_overrides'))).toHaveLength(0)
+    })
 })

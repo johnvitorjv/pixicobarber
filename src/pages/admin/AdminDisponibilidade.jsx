@@ -33,6 +33,18 @@ export default function AdminDisponibilidade() {
   const [confirming, setConfirming] = useState(null)
   const touch = useRef(null)
   const details = useRef(null)
+  // Consume horizontal month swipes before mobile browsers start a fling.
+  // A vertical drag still scrolls the page and two fingers stay available for zoom.
+  function trackMonth(node) {
+    const move = (event) => {
+      if (!touch.current || event.touches.length !== 1) return
+      const dx = Math.abs(event.touches[0].clientX - touch.current.clientX)
+      const dy = Math.abs(event.touches[0].clientY - touch.current.clientY)
+      if (dx > 8 && dx > dy * 2 && event.cancelable) event.preventDefault()
+    }
+    node.addEventListener('touchmove', move, { passive: false })
+    return () => node.removeEventListener('touchmove', move)
+  }
   function month(delta) {
     if (action.busy) return
     setMesAtual((d) => new Date(d.getFullYear(), d.getMonth() + delta, 1))
@@ -50,7 +62,7 @@ export default function AdminDisponibilidade() {
     }
     if (!period || (diaSel && !end))
       requestAnimationFrame(() => {
-        if (innerWidth < 1024) details.current?.scrollIntoView({ block: 'nearest' })
+        if (innerWidth < 1024) details.current?.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' })
       })
   }
   async function apply() {
@@ -180,9 +192,9 @@ export default function AdminDisponibilidade() {
         <div className="availability-grid">
           {/* Calendar Grid */}
           <div
-            className="sheet month-sheet"
+            className="sheet month-sheet" ref={trackMonth} onTouchCancel={() => { touch.current = null }}
             onTouchStart={(e) => {
-              touch.current = e.touches[0]
+              touch.current = e.touches.length === 1 ? e.touches[0] : null
             }}
             onTouchEnd={(e) => {
               if (!touch.current) return

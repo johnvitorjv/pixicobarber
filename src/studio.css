@@ -952,3 +952,28 @@ body {
 .all-stats .summary {
   border-bottom: 1px solid #ffffff19;
 }
+
+.install-note {
+  position:fixed;
+  bottom:max(10px,env(safe-area-inset-bottom));
+  right:var(--g);
+  max-width:min(272px,90vw);
+  z-index:60;
+  background:#101010f7;
+  border:1px solid #ffffff24;
+  color:#eee;
+  font:500 13px/1.5 var(--type);
+  border-radius:6px;
+  box-shadow:0 5px 24px #0004;
+  animation:entry .35s var(--ease);
+}
+.install-note p{padding:16px 16px 0}
+.install-note div,.install-note button{display:flex;align-items:center;justify-content:space-between}
+.install-note button{min-height:42px;padding-inline:13px;gap:9px}
+.install-note button:first-child svg{color:var(--gold)}
+.install-note button+button{color:#bbb}
+.film .paper .service{padding-right:9px}
+@media(min-width:801px){.film .paper:has(.allServices[aria-expanded=true]) .menuArt{position:sticky;top:10svh;align-self:start;max-height:75svh}}
+@media(max-width:440px){body:has(.install-note) .heroFloor .scrollcue{font-size:8px;letter-spacing:.06em;gap:8px}}
+@media(max-width:360px){body:has(.install-note) .heroFloor .scrollcue{visibility:hidden}}
+.panel .studio-page .change-state + p[role="status"]{background:#0b2018;position:sticky;top:10px;z-index:15;padding:12px;border-radius:4px}
