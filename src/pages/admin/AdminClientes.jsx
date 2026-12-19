@@ -1,3 +1,7 @@
+import {Title,Popup} from '../../components/StudioKit'
+import {ChevronRight} from 'lucide-react'
+import {active,agendaScope} from '../../lib/agenda'
+import settingsStore from '../../stores/settingsStore'
 import { useState } from 'react';
 import { useAction } from '../../hooks/useAction';
 import DataState from '../../components/DataState';
@@ -5,10 +9,8 @@ import { gerarLinkWhatsAppCliente } from '../../data/whatsappTemplates';
 import { STATUS } from '../../data/models';
 import { useStoreSync } from '../../hooks/useStore';
 import { useSupabaseClients, useSupabaseAppointments, updateProfileSupabase } from '../../hooks/useSupabase';
-import { Avatar } from '../../components/PhotoUpload';
-import {
-    Search, Star, Ban, MessageCircle, Edit3, X, Eye, Tag, Plus, User, CalendarDays
-} from 'lucide-react';
+
+import {Star,Ban,MessageCircle,Edit3,X,Tag,User,CalendarDays} from 'lucide-react'
 
 function formatData(d) { if (!d) return '—'; try { return new Date(d.length === 10 ? d + 'T12:00:00' : d).toLocaleDateString('pt-BR'); } catch { return d; } }
 
@@ -91,99 +93,19 @@ export default function AdminClientes() {
         await action.execute(async () => { await updateProfileSupabase(id, { tags: current.tags.filter(t => t !== tag) }); await refetchClients(); });
     }
 
-    return (
-        <div className="p-6 md:p-10 max-w-[1600px] mx-auto">
-            <DataState loading={sbClientsLoading || appsLoading || action.busy} error={clientsError || appointmentsError || action.error} retry={refetchClients} />
-            <div className="mb-12 flex flex-col md:flex-row md:items-end justify-between gap-4">
-                <div>
-                    <span className="text-[10px] font-bold uppercase tracking-[1em] text-primary mb-3 block">Comunidade</span>
-                    <h1 className="font-display font-bold text-2xl sm:text-3xl md:text-5xl uppercase tracking-tighter">Clientes</h1>
-                </div>
-            </div>
-
-            {/* Filters */}
-            <div className="flex flex-col md:flex-row gap-4 mb-8">
-                <div className="relative flex-1">
-                    <Search size={16} className="absolute left-0 top-1/2 -translate-y-1/2 text-zinc-600" />
-                    <input type="text" value={busca} onChange={e => setBusca(e.target.value)} placeholder="Buscar por nome, apelido, telefone, e-mail..."
-                        className="w-full bg-transparent border-b border-white/20 pl-8 pr-4 py-3 text-sm text-white font-modern focus:border-primary focus:outline-none placeholder:text-zinc-700 transition-colors" />
-                </div>
-                <div className="flex flex-wrap gap-2 md:gap-4 mt-2 md:mt-0">
-                    {['todos', 'favoritos', 'blacklist'].map(f => (
-                        <button key={f} onClick={() => setFiltro(f)}
-                            className={`px-6 py-3 text-[10px] font-bold uppercase tracking-widest border transition-all ${filtro === f ? 'border-primary text-primary bg-primary/5' : 'border-white/10 text-zinc-500 hover:text-white hover:border-white/30 bg-black'}`}>
-                            {f === 'todos' ? 'Todos' : f === 'favoritos' ? '⭐ Favoritos' : '🚫 Blacklist'}
-                        </button>
-                    ))}
-                </div>
-            </div>
-
-            <div className="flex items-center gap-3 mb-8">
-                <div className="h-px bg-white/10 flex-1" />
-                <p className="text-zinc-500 text-[9px] font-bold uppercase tracking-widest">{clientes.length} cliente(s)</p>
-                <div className="h-px bg-white/10 flex-1" />
-            </div>
-
-            {/* Grid de clientes */}
-            {clientes.length === 0 ? (
-                <div className="border border-white/5 bg-white/[0.02] p-16 text-center">
-                    <p className="text-zinc-600 font-modern text-sm uppercase tracking-widest">Nenhum cliente encontrado.</p>
-                </div>
-            ) : (
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-                    {clientes.map(c => {
-                        const clientApps = sbApps.filter(a => a.clienteId === c.id);
-                        const concluidos = clientApps.filter(a => a.status === STATUS.CONCLUIDO || a.status === 'concluido').length;
-                        return (
-                            <div key={c.id} data-favorite={c.favorito ? 'true' : 'false'} className={`aspect-[3/4] flex flex-col justify-between p-6 border transition-all hover:-translate-y-1 group ${c.favorito ? 'bg-primary/[0.04] border-primary/60 hover:border-primary' : c.blacklist ? 'bg-black border-red-500/20 hover:border-red-500/40 backdrop-blur-md' : 'bg-black border-white/5 hover:border-white/20'}`}>
-                                <div>
-                                    <div className="flex items-start justify-between mb-6">
-                                        <button title="Ampliar foto" type="button" onClick={() => setPhotoPreview(c)} className="cursor-zoom-in"><Avatar src={c.fotoUrl} initials={`${c.nome?.[0] || ''}${c.sobrenome?.[0] || ''}`} size="md" className="ring-1 ring-white/10 group-hover:ring-primary/30 grayscale group-hover:grayscale-0 transition-all duration-500" /></button>
-                                        <div className="flex gap-1 bg-white/[0.02] border border-white/5 p-1">
-                                            <button onClick={() => toggleFav(c.id)} className={`p-1.5 transition-colors ${c.favorito ? 'text-primary' : 'text-zinc-600 hover:text-primary'}`}>
-                                                <Star size={14} className={c.favorito ? 'fill-primary' : ''} />
-                                            </button>
-                                            <button onClick={() => abrirDetalhe(c)} className="p-1.5 text-zinc-600 hover:text-white transition-colors">
-                                                <Eye size={14} />
-                                            </button>
-                                        </div>
-                                    </div>
-                                    <div className="mb-6">
-                                        {c.favorito && <span className="inline-flex items-center gap-1.5 text-[9px] font-bold tracking-widest uppercase text-primary border border-primary/40 bg-primary/10 px-2 py-1 mb-3"><Star size={11} className="fill-primary" /> Favorito · Prioridade</span>}
-                                        <span className="font-display text-xl font-bold uppercase tracking-tight block mb-1 group-hover:text-primary transition-colors line-clamp-2">{c.apelido || c.nome} {c.sobrenome?.[0]}.</span>
-                                        <span className="text-[10px] font-modern text-zinc-500 uppercase tracking-widest truncate block">{c.email}</span>
-                                    </div>
-                                    <div className="grid grid-cols-2 gap-2 text-[10px] font-bold uppercase tracking-widest text-zinc-400 mb-6 border-y border-white/5 py-3">
-                                        <div className="flex flex-col">
-                                            <span className="text-white text-lg font-display tabular-nums mb-0.5">{concluidos}</span>
-                                            <span className="text-[8px] text-zinc-600">Presenças</span>
-                                        </div>
-                                        <div className="flex flex-col border-l border-white/5 pl-2">
-                                            <span className="text-white text-lg font-display tabular-nums mb-0.5">{presenceScore(clientApps) ?? '—'}{presenceScore(clientApps) == null ? '' : '%'}</span>
-                                            <span className="text-[8px] text-zinc-600">Score</span>
-                                        </div>
-                                    </div>
-                                </div>
-                                <div>
-                                    {c.blacklist && (
-                                        <div className="text-[9px] font-bold uppercase tracking-widest text-red-500 bg-red-500/10 px-3 py-1.5 inline-block border border-red-500/20 mb-2 w-full text-center">Proibido</div>
-                                    )}
-                                    <div className="flex flex-wrap gap-1.5 min-h-[22px]">
-                                        {(c.tags || []).slice(0, 3).map(t => (
-                                            <span key={t} className="text-[8px] bg-primary/5 border border-primary/20 text-primary px-2 py-0.5 font-bold uppercase tracking-widest line-clamp-1">{t}</span>
-                                        ))}
-                                        {(c.tags || []).length > 3 && (
-                                            <span className="text-[8px] bg-white/5 border border-white/10 text-white px-2 py-0.5 font-bold uppercase tracking-widest">+{c.tags.length - 3}</span>
-                                        )}
-                                    </div>
-                                </div>
-                            </div>
-                        );
-                    })}
-                </div>
-            )}
-
-            {/* Modal Detalhe — Painel Completo do Cliente */}
+const scope=agendaScope(),counts=new Map()
+ for(const a of sbApps)if(active(a)&&scope(a)==='agenda')counts.set(a.clienteId,(counts.get(a.clienteId)||0)+1)
+ return (
+ <><Title label="Clientes"><button className="account" aria-pressed={filtro==='favoritos'} onClick={()=>setFiltro(filtro==='favoritos'?'todos':'favoritos')}><Star size={17}/> Favoritos</button>
+ <button className="account" aria-pressed={filtro==='blacklist'} onClick={()=>setFiltro(filtro==='blacklist'?'todos':'blacklist')}><Ban size={17}/> Bloqueados</button></Title>
+             <DataState loading={sbClientsLoading || appsLoading || action.busy} error={clientsError || appointmentsError || action.error} retry={refetchClients} />
+ <article className="sheet"><div className="panelLabel">Pessoas <small>{clientes.length}</small></div>
+ <input className="find-field" aria-label="Buscar por nome, apelido, telefone ou e-mail" placeholder="Buscar por nome" value={busca} onChange={e=>setBusca(e.target.value)}/>
+ {clientes.map(c=><button key={c.id} data-favorite={!!c.favorito} className="hist" onClick={()=>abrirDetalhe(c)}>
+ <span>{c.apelido||c.nome} {c.sobrenome?.[0]}{c.sobrenome?'.':''} {c.favorito&&<Star size={14} className="inline fill-primary text-primary"/>}
+ <small>{counts.get(c.id)||0} na agenda{c.favorito?(settingsStore.get().favoritePriority!==false?' · Favorito · Prioridade':' · Favorito'):''}{c.blacklist?' · Bloqueado':''}</small></span><ChevronRight size={17}/></button>)}
+ {!clientes.length&&!sbClientsLoading&&<p className="empty">Nenhuma pessoa encontrada.</p>}</article>
+             {/* Modal Detalhe — Painel Completo do Cliente */}
             {modal?.tipo === 'detalhe' && (() => {
                 const c = sbClients.find(cl => cl.id === modal.cliente.id) || modal.cliente;
                 const clientApps = sbApps.filter(a => a.clienteId === c.id);
@@ -192,7 +114,7 @@ export default function AdminClientes() {
                 const faltasCount = clientApps.filter(a => a.status === 'ausente' || a.status === STATUS.NAO_COMPARECEU).length;
                 const canceladosCount = clientApps.filter(a => a.status === 'cancelado_cliente' || a.status === STATUS.CANCELADO_CLIENTE).length;
                 const rejeitadosCount = clientApps.filter(a => a.status === 'rejeitado' || a.status === STATUS.REJEITADO).length;
-                const valorTotal = clientApps.filter(a => a.status === 'concluido' || a.status === STATUS.CONCLUIDO).reduce((s, a) => s + (a.servicoPreco || 0), 0);
+                const valorTotal = clientApps.filter(a => a.status === 'concluido' || a.status === STATUS.CONCLUIDO).reduce((s, a) => s + (a.valorCobrado ?? a.servicoPreco ?? 0), 0);
                 const ticketMedio = concluidosCount > 0 ? valorTotal / concluidosCount : 0;
 
                 // Último atendimento concluído
@@ -218,7 +140,7 @@ export default function AdminClientes() {
 
                 return (
                     <ModalOverlay onClose={() => setModal(null)}><DataState error={action.error} loading={action.busy} />
-                        <div className="max-h-[85vh] overflow-y-auto -m-6 md:-m-8 p-6 md:p-8">
+                        <div className="client-file">
                             {/* ═══ BLOCO HERO — Foto + Nome ═══ */}
                             <div className="flex flex-col items-center text-center mb-8 pt-4">
                                 {/* Foto ampliada */}
@@ -244,8 +166,8 @@ export default function AdminClientes() {
                                     <span className={`text-[10px] font-bold uppercase tracking-widest px-3 py-1.5 border ${score == null ? 'bg-zinc-800/30 text-zinc-400 border-white/10' : score >= 80 ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20' : score >= 50 ? 'bg-yellow-500/10 text-yellow-500 border-yellow-500/20' : 'bg-red-500/10 text-red-400 border-red-500/20'}`}>
                                         Score: {score == null ? 'Sem histórico' : `${score}%`}
                                     </span>
-                                    {c.favorito && <span className="text-[10px] font-bold uppercase tracking-widest px-3 py-1.5 bg-primary/10 text-primary border border-primary/20">⭐ Favorito</span>}
-                                    {c.blacklist && <span className="text-[10px] font-bold uppercase tracking-widest px-3 py-1.5 bg-red-500/10 text-red-400 border border-red-500/20">🚫 Blacklist</span>}
+                                    {c.favorito && <span className="text-[10px] font-bold uppercase tracking-widest px-3 py-1.5 bg-primary/10 text-primary border border-primary/20">Favorito</span>}
+                                    {c.blacklist && <span className="text-[10px] font-bold uppercase tracking-widest px-3 py-1.5 bg-red-500/10 text-red-400 border border-red-500/20">Blacklist</span>}
                                 </div>
                             </div>
 
@@ -375,7 +297,7 @@ export default function AdminClientes() {
                                 </button>
                                 <button onClick={() => toggleFav(c.id)} className={`px-6 py-4 border text-xs font-display font-bold uppercase tracking-widest transition-colors flex items-center justify-center gap-2 ${c.favorito ? 'border-primary text-primary bg-primary/5 hover:bg-primary/10' : 'border-white/10 text-zinc-400 hover:text-white hover:border-white/30 bg-black'}`}>
                                     <Star size={16} className={c.favorito ? 'fill-primary' : ''} />
-                                    <span className="hidden md:inline">{c.favorito ? 'Favoritado' : 'Favoritar'}</span>
+                                    <span >{c.favorito ? 'Favoritado' : 'Favoritar'}</span>
                                 </button>
                                 <button onClick={() => toggleBlacklist(c.id, !c.blacklist)} className={`px-6 py-4 font-display font-bold uppercase text-xs tracking-[0.3em] transition-colors border ${c.blacklist ? 'bg-zinc-800 text-white border-zinc-700 hover:bg-zinc-700' : 'bg-red-500/5 text-red-500 border-red-500/20 hover:bg-red-500/10'}`}>
                                     {c.blacklist ? 'Retirar Blacklist' : 'Dar Blacklist'}
@@ -404,24 +326,6 @@ export default function AdminClientes() {
                     <button disabled={action.busy} onClick={confirmarBlacklist} className="w-full bg-red-600 hover:bg-red-500 text-white py-4 font-display font-bold uppercase text-xs tracking-[0.3em] transition-colors">Confirmar Bloqueio</button>
                 </ModalOverlay>
             )}
-            {photoPreview?.fotoUrl && (
-                <div className="fixed inset-0 z-[150] bg-black/95 flex items-center justify-center p-6" onClick={() => setPhotoPreview(null)}>
-                    <button type="button" onClick={() => setPhotoPreview(null)} aria-label="Fechar fotografia" className="absolute top-5 right-6 text-white text-3xl">×</button>
-                    <img src={photoPreview.fotoUrl} alt={photoPreview.nome} className="max-w-full max-h-[85vh] object-contain rounded-lg" onClick={e => e.stopPropagation()} />
-                </div>
-            )}
-        </div>
-    );
-}
-
-function ModalOverlay({ children, onClose }) {
-    return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-            <div className="absolute inset-0 bg-black/95 backdrop-blur-xl" onClick={onClose} />
-            <div className="relative bg-[#0a0a0a] border border-white/10 p-6 md:p-10 w-full max-w-2xl max-h-[90vh] overflow-y-auto shadow-2xl overflow-x-hidden">
-                <button onClick={onClose} className="absolute top-6 right-6 text-zinc-600 hover:text-white transition-colors bg-white/5 p-2 rounded-full hover:bg-white/10"><X size={18} /></button>
-                {children}
-            </div>
-        </div>
-    );
-}
+ {photoPreview?.fotoUrl&&<Popup label={photoPreview.nome} close={()=>setPhotoPreview(null)}><img className="w-full max-h-[70dvh] object-contain" alt={photoPreview.nome} src={photoPreview.fotoUrl}/></Popup>}
+ </>)}
+ function ModalOverlay({children,onClose}){return <Popup label="Ficha do cliente" wide close={onClose}>{children}</Popup>}

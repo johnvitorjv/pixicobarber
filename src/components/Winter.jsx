@@ -1,6 +1,25 @@
-export default function Winter() {
+import { useEffect,useRef } from 'react'
+import {useLocation} from 'react-router-dom'
+import { mountWeather } from '../lib/weather'
+import { bahiaDate } from '../lib/bookingRules'
+export default function Winter({paused=false,interior=false}) {
+const root=useRef(null), skip=useLocation().pathname==="/"&&interior
+useEffect(()=>{
+if(skip)return
+const media=matchMedia('(prefers-reduced-motion: reduce)')
+const target=root.current
+let clean
+function draw(){
+clean?.()
+if(!paused && (!interior || !media.matches) && bahiaDate().slice(5,7)==='12')clean=mountWeather(target,false,true)
+}
+draw()
+media.addEventListener('change',draw)
+return ()=>{ clean?.();media.removeEventListener('change',draw) }
+},[paused,interior,skip])
+if(skip)return null
   return (
-    <div className="weather" aria-hidden="true">
+    <div ref={root} className={interior?"weather inside-weather":"weather"} aria-hidden="true">
       <canvas id="snow"></canvas>
       <svg id="sleigh" viewBox="0 0 260 64" fill="currentColor">
         <defs>

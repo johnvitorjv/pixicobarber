@@ -1,3 +1,5 @@
+import {Title,Popup,Switch} from '../../components/StudioKit'
+import {Pencil} from 'lucide-react'
 import { useState, useId } from 'react';
 import { useStoreSync } from '../../hooks/useStore';
 import { useAction } from '../../hooks/useAction';
@@ -10,72 +12,27 @@ export default function AdminConfiguracoes() {
     const action = useAction();
     const [draft, updateDraft] = useState(null);
     const config = draft || settingsStore.get();
-    const [saved, setSaved] = useState(false);
-
-    function setConfig(updater) { setSaved(false); updateDraft(updater); }
-    if (!settingsStore.isReady()) return <DataState loading />;
-
-    async function salvar() {
-        if (await action.execute(() => settingsStore.update(config), 'Configurações salvas.')) setSaved(true);
-    }
-
-    return (
-        <div className="p-6 md:p-10 max-w-[1600px] mx-auto">
-            <DataState error={action.error} loading={action.busy} />
-            <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12">
-                <div>
-                    <span className="text-[10px] font-bold uppercase tracking-[1em] text-primary mb-3 block">Sistema</span>
-                    <h1 className="font-display font-bold text-2xl sm:text-3xl md:text-5xl uppercase tracking-tighter">Configurações</h1>
-                </div>
-                <button disabled={action.busy} onClick={salvar}
-                    className={`px-8 py-4 font-display font-bold uppercase text-[10px] tracking-widest flex items-center justify-center gap-3 transition-all ${saved ? 'bg-green-500 text-black shadow-[0_0_20px_rgba(34,197,94,0.3)]' : 'bg-primary text-black hover:bg-white'}`}>
-                    <Save size={16} /> {saved ? 'Salvo com sucesso' : 'Salvar Alterações'}
-                </button>
-            </div>
-
-            <div className="max-w-3xl space-y-12 bg-black border border-white/5 p-6 md:p-10">
-                <Section title="Dados do Negócio">
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                        <Field label="Nome da Barbearia" value={config.nomeNegocio || ''} onChange={v => setConfig(c => ({ ...(c || config), nomeNegocio: v }))} />
-                        <Field label="WhatsApp (Contato)" value={config.whatsappNumero || ''} onChange={v => setConfig(c => ({ ...(c || config), whatsappNumero: v }))} />
+ if(!settingsStore.isReady())return <DataState loading/>
+ async function save(data){if(await action.execute(()=>settingsStore.update(data),'Configurações salvas.'))updateDraft(null)}
+ return <><Title label="Configurações"/>
+ {!draft&&<DataState error={action.error} loading={action.busy}/>}
+ {action.message&&<p className="mb-4" role="status">{action.message}</p>}
+ <article className="sheet">
+ <div className="panelLabel">Barbearia</div>
+ <button className="hist" disabled={action.busy} onClick={()=>updateDraft(settingsStore.get())}><span>Localização e contato<small>{config.endereco}</small></span><Pencil size={17}/></button>
+ <Switch title="Prioridade de favoritos" text="Destacar pedidos pendentes de clientes favoritos." checked={config.favoritePriority!==false} busy={action.busy} onChange={favoritePriority=>save({favoritePriority})}/>
+ <Switch title="Avisos de pedidos" text="Exibir o contador de notificações no painel." checked={config.showAlerts!==false} busy={action.busy} onChange={showAlerts=>save({showAlerts})}/>
+ <Switch title="Pausar novos pedidos" text="Suspender novos pedidos pelo site. Quem já tem horário mantém a reserva." checked={!!config.pauseBookings} busy={action.busy} onChange={pauseBookings=>save({pauseBookings})}/>
+ <Switch title="Bloqueio total" text="Recusar pedidos de clientes bloqueados. Desligue para exigir aprovação manual." checked={config.blacklistBehavior==='block'} busy={action.busy} onChange={value=>save({blacklistBehavior:value?'block':'approval'})}/>
+ </article>
+ {draft&&<Popup label="Dados da barbearia" close={()=>updateDraft(null)} busy={action.busy}><DataState loading={action.busy} error={action.error}/><div className="space-y-5">
+                         <Field label="Nome da Barbearia" value={config.nomeNegocio || ''} onChange={v => updateDraft(c => ({ ...(c || config), nomeNegocio: v }))} />
+                        <Field label="WhatsApp (Contato)" value={config.whatsappNumero || ''} onChange={v => updateDraft(c => ({ ...(c || config), whatsappNumero: v }))} />
                         <div className="md:col-span-2">
-                            <Field label="Endereço Completo" value={config.endereco || ''} onChange={v => setConfig(c => ({ ...(c || config), endereco: v }))} />
+                            <Field label="Endereço Completo" value={config.endereco || ''} onChange={v => updateDraft(c => ({ ...(c || config), endereco: v }))} />
                         </div>
-                    </div>
-                </Section>
-
-                <Section title="Regras de Agendamento (Blacklist)">
-                    <label className="text-[10px] font-bold uppercase tracking-widest text-zinc-500 block mb-4">Comportamento para clientes bloqueados</label>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        {[
-                            { id: 'block', label: 'Bloqueio Total', desc: 'Sistemas recusam automaticamente' },
-                            { id: 'approval', label: 'Lista de Espera', desc: 'Exige aprovação manual do barbeiro' },
-                        ].map(opt => (
-                            <button key={opt.id} onClick={() => setConfig(c => ({ ...(c || config), blacklistBehavior: opt.id }))}
-                                className={`p-6 border text-left transition-all ${config.blacklistBehavior === opt.id ? 'border-primary bg-primary/5 text-primary shadow-[0_0_15px_rgba(255,255,255,0.05)]' : 'border-white/5 text-zinc-400 hover:border-white/20 hover:text-white bg-white/[0.01]'}`}>
-                                <span className="font-display font-bold uppercase tracking-widest text-xs mb-2 block">{opt.label}</span>
-                                <span className="font-modern text-[11px] uppercase tracking-widest opacity-60 leading-relaxed block">{opt.desc}</span>
-                            </button>
-                        ))}
-                    </div>
-                </Section>
-            </div>
-        </div>
-    );
-}
-
-function Section({ title, children }) {
-    return (
-        <div className="border-b border-white/5 pb-10 last:border-0 last:pb-0">
-            <h3 className="font-display font-bold text-lg uppercase tracking-widest mb-8 flex items-center gap-3 text-white">
-                <div className="w-1 h-4 bg-primary" /> {title}
-            </h3>
-            <div>{children}</div>
-        </div>
-    );
-}
-
-function Field({ label, value, onChange, type = 'text' }) {
+ </div><button disabled={action.busy} className="cta primary full" onClick={()=>save(draft)}><Save size={16}/> Salvar Alterações</button></Popup>}</>}
+ function Field({ label, value, onChange, type = 'text' }) {
     const id = useId();
     return (
         <div>

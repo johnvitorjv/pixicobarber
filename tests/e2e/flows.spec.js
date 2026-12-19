@@ -109,8 +109,7 @@ async function login(page) {
 async function chooseBooking(page) {
     await page.goto('/agendar');
     await page.getByRole('button',{name:/Corte de teste/}).click();
-    if (tomorrow.getDate() === 1) await page.getByRole('button').filter({has:page.locator('svg.lucide-chevron-right')}).click();
-    await page.getByRole('button',{name:String(tomorrow.getDate()),exact:true}).click();
+    await page.locator('.date[data-date="'+day+'"]').click();
     await page.getByRole('button',{name:'09:00 — 09:45',exact:true}).click();
 }
 
@@ -119,20 +118,13 @@ test('regular client sees a fourteen-day booking horizon', async ({page}) => {
     await login(page); await expect(page).toHaveURL(/\/painel$/);
     await page.goto('/agendar');
     await page.getByRole('button',{name:/Corte de teste/}).click();
-    const start = new Date(bahiaDate() + 'T12:00:00');
-    const end = new Date(start); end.setDate(end.getDate() + 14);
-    const visibleEnd = bahiaDate(end).split('-').reverse().join('/');
-    await expect(page.getByText(`Agenda móvel: escolha um dia até ${visibleEnd}. Novos dias abrem automaticamente.`)).toBeVisible();
-    const nextMonth = page.locator('button:has(svg.lucide-chevron-right)').last();
-    if (start.getMonth() === end.getMonth() && start.getFullYear() === end.getFullYear()) {
-        await expect(nextMonth).toBeDisabled();
-        const afterEnd = new Date(end); afterEnd.setDate(afterEnd.getDate() + 1);
-        if (afterEnd.getMonth() === end.getMonth()) {
-            await expect(page.getByRole('button',{name:String(afterEnd.getDate()),exact:true})).toHaveCount(0);
-        }
-    } else {
-        await expect(nextMonth).toBeEnabled();
-    }
+   const last=new Date(bahiaDate()+'T12:00:00');last.setDate(last.getDate()+14)
+   await expect(page.getByText('Agenda aberta até '+bahiaDate(last).split('-').reverse().join('/'))).toBeVisible()
+   const next=page.getByRole('button',{name:'Próximos dias'})
+   await expect(next).toBeEnabled()
+   for(let i=0;i<2;i++)await next.click()
+   await expect(next).toBeDisabled()
+   await expect(page.locator('.date').last()).toHaveAttribute('data-date',bahiaDate(last))
 });
 
 test('developer client can navigate past the fourteen-day horizon', async ({page}) => {
@@ -140,13 +132,13 @@ test('developer client can navigate past the fourteen-day horizon', async ({page
     await login(page); await expect(page).toHaveURL(/\/painel$/);
     await page.goto('/agendar');
     await page.getByRole('button',{name:/Corte de teste/}).click();
-    await expect(page.getByText('Acesso de desenvolvedor: escolha qualquer dia disponível.')).toBeVisible();
-    const nextMonth = page.locator('button:has(svg.lucide-chevron-right)').last();
-    await expect(nextMonth).toBeEnabled();
-    await nextMonth.click();
-    const newMonth = new Date(bahiaDate() + 'T12:00:00'); newMonth.setMonth(newMonth.getMonth() + 1);
-    const months = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
-    await expect(page.getByText(`${months[newMonth.getMonth()]} ${newMonth.getFullYear()}`)).toBeVisible();
+   const last=new Date(bahiaDate()+'T12:00:00');last.setDate(last.getDate()+59)
+   await expect(page.getByText('Agenda aberta até '+bahiaDate(last).split('-').reverse().join('/'))).toBeVisible()
+   const next=page.getByRole('button',{name:'Próximos dias'})
+   await expect(next).toBeEnabled()
+   for(let i=0;i<11;i++)await next.click()
+   await expect(next).toBeDisabled()
+   await expect(page.locator('.date').last()).toHaveAttribute('data-date',bahiaDate(last))
 });
 
 for (const chemical of ['Platinado','Luzes']) test(`${chemical} request has variable duration, null end and no reservation guarantee`,async({page})=>{
@@ -155,8 +147,7 @@ for (const chemical of ['Platinado','Luzes']) test(`${chemical} request has vari
     await expect(page.getByRole('button',{name:new RegExp(chemical)})).toContainText('Duração variável');
     await page.getByRole('button',{name:new RegExp(chemical)}).click();
     await expect(page.getByRole('note')).toContainText('Este pedido não reserva uma vaga');
-    if (tomorrow.getDate()===1) await page.getByRole('button').filter({has:page.locator('svg.lucide-chevron-right')}).click();
-    await page.getByRole('button',{name:String(tomorrow.getDate()),exact:true}).click();
+    await page.locator('.date[data-date="'+day+'"]').click();
     await page.getByRole('button',{name:'09:00 — a definir',exact:true}).click();
     await page.getByRole('button',{name:'Confirmar Solicitação'}).click();
     await expect(page.getByRole('heading',{name:/Solicitação.*Enviada/})).toBeVisible();
@@ -173,10 +164,11 @@ for (const chemical of ['Platinado','Luzes']) test(`admin validates and confirms
     await page.setViewportSize({width:chemical==='Platinado'?320:390,height:844});
     const state=await mockBackend(page,{admin:true,flagged:true,chemical}); await login(page);await expect(page).toHaveURL(/\/admin$/);
     await page.goto('/admin/agendamentos');
-    await expect(page.locator('td').getByText('Solicitação química · sem reserva',{exact:true})).toBeVisible();
+    await expect(page.locator('.booking-line').getByText('Solicitação química · sem reserva',{exact:true})).toBeVisible();
+    await page.locator('.booking-line .bookingRow').first().click();
     await page.getByRole('button',{name:'Aprovar',exact:true}).click();
     await expect.poll(()=>page.getByRole('dialog').evaluate(el=>el.getBoundingClientRect().top)).toBeGreaterThanOrEqual(0);
-    await expect(page.getByRole('button',{name:'Fechar diálogo'})).toBeInViewport();
+    await expect(page.getByRole('button',{name:'Fechar',exact:true})).toBeInViewport();
     expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
     await expect(page.getByText(/incluindo processamento e lavagem/)).toBeVisible();
     await page.getByLabel('Fim ocupado').fill('09:15');
@@ -194,8 +186,8 @@ for (const chemical of ['Platinado','Luzes']) test(`admin validates and confirms
 test('admin saves multiple work intervals and arbitrary blocks; failed rules preserve editor',async({page})=>{
     const state=await mockBackend(page,{admin:true,failOverride:true});await login(page);await expect(page).toHaveURL(/\/admin$/);
     await page.goto('/admin/disponibilidade');
-    if(tomorrow.getDate()===1) await page.getByRole('button').filter({has:page.locator('svg.lucide-chevron-right')}).click();
-    await page.getByRole('button',{name:String(tomorrow.getDate()),exact:true}).click();
+    await page.locator('.date[data-date="'+day+'"]').click();
+    await page.getByText('Personalizar expediente e pausas').click();
     await page.getByLabel('Trabalho 1 inicio').fill('08:00');
     await page.getByRole('button',{name:'+ Bloqueio',exact:true}).click();
     await page.getByLabel('Bloqueio 1 inicio').fill('10:07');await page.getByLabel('Bloqueio 1 fim').fill('10:22');
@@ -214,6 +206,7 @@ test('admin saves multiple work intervals and arbitrary blocks; failed rules pre
 test('chemical confirmation conflict preserves full occupation and permits a deliberate retry',async({page})=>{
     const state=await mockBackend(page,{admin:true,flagged:true,chemical:'Luzes',failConfirmation:true});
     await login(page);await expect(page).toHaveURL(/\/admin$/);await page.goto('/admin/agendamentos');
+    await page.locator('.booking-line .bookingRow').first().click();
     await page.getByRole('button',{name:'Aprovar',exact:true}).click();
     await page.getByLabel('Fim ocupado').fill('12:00');
     await page.getByRole('button',{name:'Confirmar Aprovação'}).click();
@@ -230,8 +223,8 @@ test('chemical confirmation conflict preserves full occupation and permits a del
 test('restoring a saved date exception refreshes the editor to the actual defaults',async({page})=>{
     const state=await mockBackend(page,{admin:true});await login(page);await expect(page).toHaveURL(/\/admin$/);
     await page.goto('/admin/disponibilidade');
-    if(tomorrow.getDate()===1) await page.getByRole('button').filter({has:page.locator('svg.lucide-chevron-right')}).click();
-    await page.getByRole('button',{name:String(tomorrow.getDate()),exact:true}).click();
+    await page.locator('.date[data-date="'+day+'"]').click();
+    await page.getByText('Personalizar expediente e pausas').click();
     await page.getByLabel('Trabalho 1 inicio').fill('08:00');
     await page.getByRole('button',{name:'Salvar exceção',exact:true}).click();
     await expect(page.getByRole('status')).toContainText('Exceção salva');
@@ -297,11 +290,11 @@ test('client changes booking to a free slot before the service date',async ({pag
     const state=await mockBackend(page,{flagged:true});
     await login(page);
     await expect(page).toHaveURL(/\/painel$/);
-    await page.getByRole('button',{name:'Alterar',exact:true}).click();
-    const dialog=page.getByRole('dialog',{name:'Alterar agendamento'});
+    await page.getByRole('button',{name:'Remarcar',exact:true}).click();
+    const dialog=page.getByRole('dialog');
     await expect(dialog).toBeVisible();
     await expect(dialog.getByText('até o dia anterior',{exact:false})).toBeVisible();
-    await dialog.getByRole('button',{name:'Horário 09:30 às 10:15'}).click();
+    await dialog.getByRole('button',{name:'09:30 — 10:15'}).click()
     await dialog.getByRole('button',{name:'Solicitar alteração'}).click();
     await expect(dialog).toHaveCount(0);
     const changes=state.mutations.filter(m=>m.path.endsWith('/client_change_appointment'));
@@ -356,10 +349,11 @@ test('failed service save keeps form open with useful error',async ({page}) => {
 test('business settings save updates public contact and reports success',async ({page}) => {
     const state = await mockBackend(page,{admin:true}); await login(page); await expect(page).toHaveURL(/\/admin$/);
     await page.goto('/admin/configuracoes');
+    await page.getByRole('button',{name:/Localização e contato/}).click();
     await page.getByLabel('WhatsApp (Contato)').fill('5571988887777');
     await page.getByLabel('Endereço Completo').fill('Endereço de homologação');
     await page.getByRole('button',{name:'Salvar Alterações'}).click();
-    await expect(page.getByRole('button',{name:'Salvo com sucesso'})).toBeVisible();
+    await expect(page.getByRole('status')).toContainText('Configurações salvas.')
     expect(state.config.whatsappNumero).toBe('5571988887777');
     await page.goto('/');
     await expect(page.locator('footer')).toContainText('Endereço de homologação');
@@ -472,6 +466,7 @@ test('admin approval shows weekday beside the appointment date', async ({page}) 
     await page.goto('/admin/agendamentos');
     const weekdayRaw = new Intl.DateTimeFormat('pt-BR',{weekday:'long',timeZone:'America/Bahia'}).format(new Date(day+'T12:00:00Z'));
     const weekday = weekdayRaw.charAt(0).toUpperCase()+weekdayRaw.slice(1);
+    await page.locator('.booking-line .bookingRow').first().click();
     await expect(page.getByText(weekday,{exact:true}).first()).toBeVisible();
     await page.getByRole('button',{name:'Aprovar',exact:true}).click();
     await expect(page.getByRole('dialog').getByText(weekday,{exact:true})).toBeVisible();
@@ -523,6 +518,7 @@ test('admin rejects with a clear reason without mandatory WhatsApp handoff', asy
     const state = await mockBackend(page, { admin:true, flagged:true });
     await login(page);
     await page.goto('/admin/agendamentos');
+    await page.locator('.booking-line .bookingRow').first().click();
     await page.getByRole('button', { name:'Rejeitar', exact:true }).click();
     await expect(page.getByText(/WhatsApp é opcional/)).toBeVisible();
     await page.getByRole('button', { name:'Confirmar Rejeição' }).click();
@@ -538,6 +534,7 @@ test('admin suggests a free slot and waits for the client to accept', async ({ p
     const state = await mockBackend(page, { admin:true, flagged:true });
     await login(page);
     await page.goto('/admin/agendamentos');
+    await page.locator('.booking-line .bookingRow').first().click();
     await page.getByRole('button', { name:'Rejeitar', exact:true }).click();
     await page.getByText('Sugerir novo horário ao cliente').click();
     await expect(page.getByRole('checkbox', { name:/Sugerir novo horário ao cliente/ })).toBeChecked();
@@ -582,6 +579,7 @@ test('barber suggests an available slot on mobile without a native date input', 
     await mockBackend(page,{admin:true,flagged:true});
     await login(page);
     await page.goto('/admin/agendamentos');
+    await page.locator('.booking-line .bookingRow').first().click();
     await page.getByRole('button',{name:'Rejeitar',exact:true}).click();
     await page.getByText('Sugerir novo horário ao cliente').click();
     const dialog = page.getByRole('dialog');
@@ -597,14 +595,13 @@ test('favorite client receives fourteen-day booking horizon', async ({page}) => 
     await expect(page).toHaveURL(/\/painel$/);
     await page.goto('/agendar');
     await page.getByRole('button',{name:/Corte de teste/}).click();
-    const start=new Date(bahiaDate()+'T12:00:00');
-    const end=new Date(start); end.setDate(end.getDate()+14);
-    const formatted=bahiaDate(end).split('-').reverse().join('/');
-    await expect(page.getByText('Agenda móvel: escolha um dia até '+formatted+'. Novos dias abrem automaticamente.')).toBeVisible();
-    const next=page.locator('button:has(svg.lucide-chevron-right)').last();
-    if(start.getMonth()!==end.getMonth()||start.getFullYear()!==end.getFullYear()){
-        await expect(next).toBeEnabled();
-    }
+   const last=new Date(bahiaDate()+'T12:00:00');last.setDate(last.getDate()+14)
+   await expect(page.getByText('Agenda aberta até '+bahiaDate(last).split('-').reverse().join('/'))).toBeVisible()
+   const next=page.getByRole('button',{name:'Próximos dias'})
+   await expect(next).toBeEnabled()
+   for(let i=0;i<2;i++)await next.click()
+   await expect(next).toBeDisabled()
+   await expect(page.locator('.date').last()).toHaveAttribute('data-date',bahiaDate(last))
 });
 
 test('favorite developer keeps unrestricted booking horizon', async ({page}) => {
@@ -613,7 +610,13 @@ test('favorite developer keeps unrestricted booking horizon', async ({page}) => 
     await expect(page).toHaveURL(/\/painel$/);
     await page.goto('/agendar');
     await page.getByRole('button',{name:/Corte de teste/}).click();
-    await expect(page.getByText('Acesso de desenvolvedor: escolha qualquer dia disponível.')).toBeVisible();
+   const last=new Date(bahiaDate()+'T12:00:00');last.setDate(last.getDate()+59)
+   await expect(page.getByText('Agenda aberta até '+bahiaDate(last).split('-').reverse().join('/'))).toBeVisible()
+   const next=page.getByRole('button',{name:'Próximos dias'})
+   await expect(next).toBeEnabled()
+   for(let i=0;i<11;i++)await next.click()
+   await expect(next).toBeDisabled()
+   await expect(page.locator('.date').last()).toHaveAttribute('data-date',bahiaDate(last))
 });
 
 test('favorite client is first and visibly highlighted in admin list', async ({page}) => {
@@ -665,7 +668,7 @@ test('favorite pending request leads list only until approved; old favorite book
     await login(page);
     await expect(page).toHaveURL(/\/admin$/);
     await page.goto('/admin/agendamentos');
-    const rows=page.locator('tbody tr');
+    const rows=page.locator('.booking-line');
     await expect(rows).toHaveCount(4);
     await expect(rows.first()).toContainText('VIP aguardando');
     await expect(rows.first()).toHaveAttribute('data-priority','true');
@@ -674,6 +677,7 @@ test('favorite pending request leads list only until approved; old favorite book
     await expect(rows.nth(2)).toHaveAttribute('data-priority','false');
     await expect(rows.last()).toContainText('VIP histórico');
 
+    await page.locator('.booking-line .bookingRow').first().click();
     await rows.first().getByRole('button',{name:'Aprovar',exact:true}).click();
     await page.getByRole('button',{name:'Confirmar Aprovação'}).click();
     await expect(rows.first()).toContainText('Comum mais recente');
@@ -690,13 +694,13 @@ test('seven-day archive changes only what the barber sees',async({page})=>{
  state.apps.push({...base,data:date(8),id:'old',servico_nome_reservado:'Antigo'}, {...base,data:date(7),id:'recent',servico_nome_reservado:'Recente'})
  await login(page);await page.waitForURL('**/admin')
  await page.goto('/admin/agendamentos')
- await expect(page.locator('tbody tr')).toHaveCount(1)
+ await expect(page.locator('.booking-line')).toHaveCount(1)
  await page.getByRole('button',{name:'Últimos 7 dias',exact:true}).click()
- await expect(page.locator('tbody')).toContainText('Recente')
+ await expect(page.locator('.booking-list')).toContainText('Recente')
  await page.getByRole('button',{name:'Arquivo',exact:true}).click()
- await expect(page.locator('tbody')).toContainText('Antigo')
+ await expect(page.locator('.booking-list')).toContainText('Antigo')
  await page.getByRole('button',{name:'Todos',exact:true}).click()
- await expect(page.locator('tbody tr')).toHaveCount(3)
+ await expect(page.locator('.booking-line')).toHaveCount(3)
  expect(state.mutations.filter(m=>m.path.endsWith('/appointments'))).toHaveLength(0)
 })
 test('future month supports a single inclusive close and reopen, then a single slot on touch',async({page})=>{
@@ -740,14 +744,15 @@ test('selected service survives login and opens the date picker',async({page})=>
  await page.locator('input[name=email]').fill('teste@example.invalid')
  await page.locator('input[name=senha]').fill('LocalTest123!')
  await page.getByRole('button',{name:'Entrar',exact:true}).click()
- await expect(page.getByRole('heading',{name:'Escolha a Data'})).toBeVisible()
- await expect(page.getByText(/Agenda móvel/)).toBeVisible()
+ await expect(page.getByRole('heading',{name:'Dia e horário'})).toBeVisible()
+ await expect(page.getByText(/Agenda aberta até/)).toBeVisible()
 })
 test('barber can dismiss cancellation without changing an appointment',async({page})=>{
  const state=await mockBackend(page,{admin:true,flagged:true})
  await login(page)
  await page.waitForURL('**/admin')
  await page.goto('/admin/agendamentos')
+    await page.locator('.booking-line .bookingRow').first().click();
  await page.getByRole('button',{name:'Cancelar agendamento'}).click()
  await page.getByRole('dialog').getByRole('button',{name:'Voltar'}).click()
  await expect(page.getByRole('dialog')).toHaveCount(0)
@@ -761,6 +766,7 @@ test.describe('mobile calendar gestures',()=>{
         await login(page)
         await page.waitForURL('**/admin')
         await page.goto('/admin/disponibilidade')
+        await page.getByRole('button',{name:'Ver mês'}).click()
         const grid=page.locator('.month-map')
         await grid.scrollIntoViewIfNeeded()
         const first=()=>grid.locator('[data-date]').first().getAttribute('data-date')
@@ -782,4 +788,74 @@ test.describe('mobile calendar gestures',()=>{
         await expect(page.getByRole('button',{name:'Confirmar fechamento'})).toBeVisible()
         expect(state.mutations.filter(m=>m.path.endsWith('/day_overrides'))).toHaveLength(0)
     })
+})
+
+test('the date rail and slot buttons use only the open dates and times for this service',async({page})=>{
+ const state=await mockBackend(page)
+ const next=new Date(tomorrow)
+ next.setDate(next.getDate()+1)
+ const later=bahiaDate(next)
+ const requests=[]
+ await page.route('**/rpc/get_month_availability*',route=>{
+ const {p_service,p_mode,p_month}=route.request().postDataJSON()
+ requests.push([p_service,p_mode])
+ return route.fulfill({json:[{day:bahiaDate(),available:false},{day,available:true},{day:later,available:true}].filter(d=>d.day.startsWith(p_month.slice(0,7)))})
+ })
+ await page.route('**/rpc/get_available_slots*',async route=>{
+ const {p_date,p_service}=route.request().postDataJSON()
+ requests.push([p_service,'booking'])
+ const first=p_date===day
+ if(first)await new Promise(resolve=>setTimeout(resolve,450))
+ return route.fulfill({json:[{inicio:first?'10:00':'11:00',fim:first?'10:45':'11:45',disponivel:true},{inicio:'18:00',fim:'18:45',disponivel:false}]})
+ })
+ await login(page);await page.waitForURL('**/painel')
+ await page.getByRole('link',{name:'Novo horário'}).click()
+ const dialog=page.getByRole('dialog')
+ await dialog.getByRole('button',{name:/Corte de teste/}).click()
+ await expect(dialog.locator('.date')).toHaveCount(2)
+ await expect(dialog.locator('.date').first()).toHaveAttribute('data-date',day)
+ await dialog.locator('.date').last().click()
+ await expect(dialog.getByRole('button',{name:'11:00 — 11:45'})).toBeVisible()
+ await page.waitForTimeout(550)
+ await expect(dialog.locator('.slot-buttons button')).toHaveCount(1)
+ await expect(dialog.locator('.slot-buttons')).toHaveText('11:00')
+ expect(requests.every(([id,mode])=>id===serviceId&&mode==='booking')).toBe(true)
+ await page.keyboard.press('Escape')
+ await expect(page).toHaveURL(/\/painel$/)
+ expect(state.apps).toHaveLength(0)
+})
+
+test('admin can block all free tiles without touching the reserved ones',async({page})=>{
+ const state=await mockBackend(page,{admin:true,flagged:true})
+ await login(page);await page.waitForURL('**/admin')
+ await page.goto('/admin/disponibilidade')
+ await page.locator('.date[data-date="'+day+'"]').click()
+ await expect(page.locator('[data-kind=reserved]')).toHaveCount(3)
+ await expect(page.locator('[data-kind=reserved]').first()).toBeDisabled()
+ await page.getByRole('button',{name:'Bloquear horários livres'}).click()
+ await page.getByRole('button',{name:/Bloquear \d+ de/}).click()
+ await expect(page.getByText('Horários livres bloqueados.')).toBeVisible()
+ expect(state.overrides[0].value.bloqueios.every(s=>s.inicio>='09:45')).toBe(true)
+ await expect(page.getByRole('button',{name:'Abrir 09:45 até 10:00'})).toBeVisible()
+ expect(state.mutations.some(m=>m.path.endsWith('/appointments'))).toBe(false)
+})
+
+test('login fits with autofill, keyboard and large or narrow windows',async({page})=>{
+ await mockBackend(page)
+ await page.goto('/login')
+ await page.getByLabel('E-mail').fill('cliente.login@example.invalid')
+ await page.locator('#senha').fill('Exemplo1234')
+ for(const [width,height] of [[1920,945],[1280,650],[390,844],[320,568],[375,360]]){
+ await page.setViewportSize({width,height})
+ const button=page.getByRole('button',{name:'Entrar',exact:true})
+ await button.scrollIntoViewIfNeeded()
+ await expect(button).toBeInViewport()
+ await expect.poll(()=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true)
+ for(const id of ['email','senha']){
+ const input=page.locator('#'+id)
+ await input.scrollIntoViewIfNeeded()
+ await expect(input).toBeInViewport()
+ expect(await input.evaluate(el=>el.clientHeight>=44 && el.clientWidth>=230)).toBe(true)
+ }
+ }
 })

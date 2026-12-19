@@ -235,9 +235,7 @@ body {
 .panel .navEntry {
   height: 49px;
 }
-.panel .navEntry[aria-current] {
-  box-shadow: inset 2px 0 var(--gold);
-}
+
 .panel .dash {
   padding-bottom: max(30px, env(safe-area-inset-bottom));
 }
@@ -249,16 +247,8 @@ body {
 .panel .studio-page h1 {
   overflow-wrap: anywhere;
 }
-.panel .studio-page > div:not(.dashTitle) h1 {
-  font: 600 clamp(32px, 4.15vw, 72px) / 1.03 var(--type);
-  letter-spacing: -0.055em;
-  text-transform: none;
-  margin: 0;
-}
-.panel .studio-page > div:not(.dashTitle) h1:after {
-  content: '.';
-  color: var(--gold);
-}
+
+
 .panel .studio-page h2 {
   font: 600 clamp(20px, 2vw, 32px) / 1.14 var(--type);
   letter-spacing: -0.035em;
@@ -542,16 +532,7 @@ body {
   isolation: isolate;
   padding-block: 56px;
 }
-.account-screen:before {
-  content: '';
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  background:
-    linear-gradient(90deg, #050505 1%, #050505d9 50%, #0505058a),
-    url('/galeria/4.jpg') right center/62% auto no-repeat;
-  filter: grayscale(1);
-}
+
 .account-screen > div > div.border {
   background: #101010eb;
   border-radius: 10px;
@@ -747,9 +728,7 @@ body {
   .panel .ticket .bigtime {
     font-size: clamp(63px, 17vw, 90px);
   }
-  .panel .studio-page > div:not(.dashTitle) h1 {
-    font-size: clamp(28px, 8.5vw, 44px);
-  }
+  
   .panel .head .logo {
     font-size: 16px;
   }

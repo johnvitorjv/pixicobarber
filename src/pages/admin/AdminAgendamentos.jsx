@@ -1,3 +1,6 @@
+import {Title,Popup,Status} from '../../components/StudioKit'
+import settingsStore from '../../stores/settingsStore'
+import {ChevronRight} from 'lucide-react'
 import ConfirmBooking from '../../components/ConfirmBooking'
 import {useSearchParams} from 'react-router-dom'
 import {agendaScope,pending} from '../../lib/agenda'
@@ -16,10 +19,7 @@ import { TEMPLATES, gerarLinkWhatsAppCliente } from '../../data/whatsappTemplate
 import { useStoreSync } from '../../hooks/useStore';
 import { useSupabaseAppointments, useSupabaseClients, updateAppointmentSupabase } from '../../hooks/useSupabase';
 import { Avatar } from '../../components/PhotoUpload';
-import {
-    Search, Filter, Clock, CheckCircle, XCircle, MessageCircle, Eye,
-    ArrowUpRight, Star, Ban, RefreshCw, ChevronDown, X, Calendar, DollarSign, UserX
-} from 'lucide-react';
+import {Search,MessageCircle,Star,Ban,X} from 'lucide-react'
 
 function formatData(d) { if (!d) return ''; const [y, m, dd] = d.split('-'); return `${dd}/${m}/${y}`; }
 function formatDiaSemana(d) {
@@ -112,7 +112,7 @@ export default function AdminAgendamentos() {
                 );
             });
         }
-        return prioritizePendingFavorites(all, clients);
+        return settingsStore.get().favoritePriority===false?all:prioritizePendingFavorites(all, clients);
     })();
 
     // Dados persistidos exclusivamente pelo Supabase.
@@ -213,9 +213,9 @@ export default function AdminAgendamentos() {
         ...Object.entries(STATUS_CONFIG).map(([key, cfg]) => ({ value: key, label: cfg.label })),
     ];
 
-    return (
-        <div className="p-6 md:p-10 max-w-[1600px] mx-auto">
-            {decision&&<ConfirmBooking item={decision} action={action} close={()=>setDecision(null)} confirm={decide}/>}
+ const [expanded,expand]=useState(id),[limit,more]=useState(60)
+ return (<><Title label="Agendamentos"/>
+             {decision&&<ConfirmBooking item={decision} action={action} close={()=>setDecision(null)} confirm={decide}/>}
             {photoClient && <div role="dialog" aria-modal="true" aria-label={`Foto ampliada de ${photoClient.nome}`}
                 className="fixed inset-0 z-[250] bg-black/95 flex items-center justify-center p-4 sm:p-8" onClick={() => setPhotoClient(null)}>
                 <div className="relative max-w-2xl w-full flex flex-col items-center gap-5" onClick={e => e.stopPropagation()}>
@@ -227,14 +227,8 @@ export default function AdminAgendamentos() {
                 </div>
             </div>}
             <DataState loading={sbLoading || clientsLoading || action.busy} error={queryError || clientsError || (!modal ? action.error : '')} retry={() => Promise.all([refetchAppointments(), refetchClients()])} />
-            <div className="mb-12 flex flex-col md:flex-row md:items-end justify-between gap-4">
-                <div>
-                    <span className="text-[10px] font-bold uppercase tracking-[1em] text-primary mb-3 block">Gestão</span>
-                    <h1 className="font-display font-bold text-2xl sm:text-3xl md:text-5xl uppercase tracking-tighter">Agendamentos</h1>
-                </div>
-            </div>
-
-            <div className="scope-bar scope-periods" aria-label="Período de atendimento">
+ <article className="sheet agenda-list">
+             <div className="filter scope-periods" aria-label="Período de atendimento">
             {[['agenda','Hoje e próximos'],['recentes','Últimos 7 dias'],['arquivo','Arquivo'],['todos','Todos']].map(([key,label])=>
               <button key={key} aria-pressed={!id&&!review&&!filtroData&&key===section} onClick={()=>changeSection(key)}>{label}</button>)}
             </div>
@@ -244,7 +238,7 @@ export default function AdminAgendamentos() {
             </div>
             {!id&&!review&&<>
             {/* Filters bar */}
-            <div className="flex flex-col xl:flex-row gap-4 mb-8">
+            <div className="flex flex-col xl:flex-row gap-4 mb-3">
                 <div className="relative flex-1 min-w-0">
                     <Search size={16} className="absolute left-0 top-1/2 -translate-y-1/2 text-zinc-600" />
                     <input
@@ -252,7 +246,7 @@ export default function AdminAgendamentos() {
                         value={busca}
                         onChange={e => setBusca(e.target.value)}
                         placeholder="Buscar por nome, serviço, telefone..."
-                        className="w-full bg-transparent border-b border-white/20 pl-8 pr-4 py-3 text-sm text-white font-modern focus:border-primary focus:outline-none placeholder:text-zinc-700 transition-colors"
+                        className="find-field w-full bg-transparent border-b border-white/20 pl-8 pr-4 py-3 text-sm text-white font-modern focus:border-primary focus:outline-none placeholder:text-zinc-700 transition-colors"
                     />
                 </div>
                 <div className="flex flex-wrap gap-4 booking-filters">
@@ -268,73 +262,36 @@ export default function AdminAgendamentos() {
             </div>
 
             </>}
-            {/* Count */}
-            <div className="flex items-center gap-3 mb-6">
-                <div className="h-px bg-white/10 flex-1" />
-                <p className="text-zinc-500 text-[9px] font-bold uppercase tracking-widest">{agendamentos.length} resultado(s)</p>
-                <div className="h-px bg-white/10 flex-1" />
-            </div>
-
-            {/* Table */}
-            {agendamentos.length === 0 ? (
-                <div className="border border-white/5 bg-white/[0.02] p-16 text-center">
-                    <p className="text-zinc-600 font-modern text-sm uppercase tracking-widest">Nenhum agendamento encontrado.</p>
-                </div>
-            ) : (
-                <div className="overflow-x-auto bg-black border border-white/5">
-                    <table className="booking-grid w-full text-sm">
-                        <thead>
-                            <tr className="border-b border-white/5 bg-white/[0.02]">
-                                {['Cliente', 'Serviço', 'Data', 'Horário', 'Status', 'Ações'].map(h => (
-                                    <th key={h} className="text-left py-4 px-6 text-[9px] font-bold uppercase tracking-[0.4em] text-zinc-500">{h}</th>
-                                ))}
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {agendamentos.map(ag => {
-                                const cliente = getCliente(ag);
-                                const priority = isPriorityFavoriteRequest(ag, cliente?.favorito);
-                                const sc = STATUS_CONFIG[ag.status] || {};
-                                return (
-                                    <tr key={ag.id} data-priority={priority ? "true" : "false"} className={`border-b hover:bg-white/[0.02] transition-colors group ${priority ? "border-primary/30 bg-primary/[0.04]" : "border-white/5"}`}>
-                                        <td className="py-4 px-6">
-                                            <div className="flex flex-wrap items-center gap-4">
-                                                <button type="button" title="Ampliar foto do cliente" aria-label={`Ampliar foto de ${cliente?.nome || 'cliente'}`} disabled={!cliente?.fotoUrl} onClick={() => setPhotoClient({ nome: `${cliente?.nome || 'Cliente'} ${cliente?.sobrenome || ''}`, foto: cliente.fotoUrl })} className="rounded-full focus:outline-2 focus:outline-primary disabled:cursor-default cursor-zoom-in" >
+ <p className="limit text-sm text-zinc-400 py-2">{agendamentos.length} resultado(s)</p><div className="booking-list">
+ {agendamentos.slice(0,limit).map(ag=>{
+ const cliente=getCliente(ag), priority=settingsStore.get().favoritePriority!==false&&isPriorityFavoriteRequest(ag,cliente?.favorito)
+ const open=expanded===ag.id
+ return <div className="booking-line" data-priority={priority} key={ag.id}>
+ <div className="line-flex">
+                                                 <button type="button" title="Ampliar foto do cliente" aria-label={`Ampliar foto de ${cliente?.nome || 'cliente'}`} disabled={!cliente?.fotoUrl} onClick={() => setPhotoClient({ nome: `${cliente?.nome || 'Cliente'} ${cliente?.sobrenome || ''}`, foto: cliente.fotoUrl })} className="rounded-full focus:outline-2 focus:outline-primary disabled:cursor-default cursor-zoom-in" >
                                                     <Avatar src={cliente?.fotoUrl} initials={`${cliente?.nome?.[0] || ''}${cliente?.sobrenome?.[0] || ''}`} size="sm" className="ring-1 ring-primary/20 grayscale group-hover:grayscale-0 transition-all duration-500" />
                                                 </button>
-                                                <div className="flex flex-col">
-                                                    <div className="flex items-center gap-2">
-                                                        <span className="font-bold text-sm tracking-wide">{cliente?.apelido || cliente?.nome || '—'} {cliente?.sobrenome?.[0] || ''}</span>
-                                                        {cliente?.favorito && <Star role="img" aria-label="Cliente favorito" size={10} className="text-primary fill-primary" />}
-                                                        {cliente?.blacklist && <Ban role="img" aria-label="Cliente bloqueado" size={10} className="text-red-400" />}
-                                                    </div>
-                                                    {cliente?.whatsapp && (
-                                                        <span className="block text-[10px] text-zinc-500 font-modern mt-0.5">{cliente.whatsapp}</span>
-                                                    )}
-                                                </div>
-                                            </div>
-                                        </td>
-                                        <td className="py-4 px-6 font-modern text-zinc-300">{ag.servicoNome}</td>
-                                        <td className="py-4 px-6 font-modern text-zinc-400">
-                                            <span className="block text-white font-bold capitalize mb-1">{formatDiaSemana(ag.data)}</span>
-                                            <span>{formatData(ag.data)}</span>
-                                        </td>
-                                        <td className="py-4 px-6 font-display font-bold text-primary tracking-widest text-xs tabular-nums">{ag.faixaInicio} <span className="text-zinc-600 font-modern font-normal mx-1">—</span> {ag.faixaFim || 'a definir'}</td>
-                                        <td className="py-4 px-6">
-                                            <span className={`text-[9px] font-bold uppercase tracking-wider ${sc.cor} px-2 py-1 ${sc.bg} inline-block`}>
-                                                {sc.label || ag.status}
-                                            </span>
-                                        </td>
-                                        <td className="py-4 px-6">
-                                            <div className="flex items-center gap-2 flex-wrap opacity-100 transition-opacity duration-300">
-                                                {['solicitado','pendente','confirmado','remarcado','aguardando_cliente'].includes(ag.status) && <button disabled={action.busy} title="Cancelar agendamento" aria-label="Cancelar agendamento" onClick={() => setDecision({booking:ag,admin:true,kind:"cancel"})} className="text-red-400 p-2"><Ban size={14} /></button>}
+ <button className="bookingRow" aria-expanded={open} onClick={()=>expand(open?null:ag.id)}>
+ <time>{ag.faixaInicio}<small>{formatData(ag.data).slice(0,5)}</small></time>
+ <span className="who">{cliente.apelido||cliente.nome} {cliente.sobrenome?.[0]} 
+                                                         {cliente?.favorito && <Star role="img" aria-label="Cliente favorito" size={13} style={{display:"inline"}} className="text-primary fill-primary" />}
+                                                        {cliente?.blacklist && <Ban role="img" aria-label="Cliente bloqueado" size={13} style={{display:"inline"}} className="text-red-400" />}
+ <small>{ag.servicoNome}</small></span>
+ <Status item={ag}/><ChevronRight size={16}/></button></div>
+ {open&&<section className="rise open-line">
+ <p><span>{formatDiaSemana(ag.data)}</span>, {formatData(ag.data)} · {ag.faixaInicio} — {ag.faixaFim||'a definir'}</p>
+ <p>{cliente.nome} {cliente.sobrenome} · {cliente.whatsapp}</p>
+ {ag.observacaoCliente&&<p>{ag.observacaoCliente}</p>}{ag.motivoRejeicao&&<p>{ag.motivoRejeicao}</p>}
+ {ag.sugestaoNovaData&&<p>Proposta · {formatData(ag.sugestaoNovaData)} · {ag.sugestaoNovaFaixa}</p>}
+ <div className="row-actions">
+                                                 {['solicitado','pendente','confirmado','remarcado','aguardando_cliente'].includes(ag.status) && <button disabled={action.busy} title="Cancelar agendamento" aria-label="Cancelar agendamento" onClick={() => setDecision({booking:ag,admin:true,kind:"cancel"})} className="text-red-400 p-2"><Ban size={14} /> Cancelar</button>}
                                                 {[STATUS.PENDENTE, STATUS.SOLICITADO].includes(ag.status) && (
                                                     <>
                                                         <button onClick={() => abrirAprovar(ag)} className="px-2 py-1 bg-green-500/10 text-green-400 text-[10px] font-bold uppercase tracking-wider hover:bg-green-500/20 transition-colors">Aprovar</button>
                                                         <button onClick={() => abrirRejeitar(ag)} className="px-2 py-1 bg-red-500/10 text-red-400 text-[10px] font-bold uppercase tracking-wider hover:bg-red-500/20 transition-colors">Rejeitar</button>
                                                     </>
                                                 )}
-                                                {ag.status === STATUS.APROVADO && (
+                                                {[STATUS.APROVADO,STATUS.REMARCADO].includes(ag.status) && (
                                                     <>
                                                         <button onClick={() => abrirConcluir(ag)} className="px-2 py-1 bg-emerald-500/10 text-emerald-400 text-[10px] font-bold uppercase tracking-wider hover:bg-emerald-500/20 transition-colors">Concluir</button>
                                                         <button disabled={action.busy} onClick={() => setDecision({booking:ag,admin:true,kind:"absent"})} className="px-2 py-1 bg-orange-500/10 text-orange-400 text-[10px] font-bold uppercase tracking-wider hover:bg-orange-500/20 transition-colors">Faltou</button>
@@ -353,22 +310,14 @@ export default function AdminAgendamentos() {
                                                         <MessageCircle size={14} />
                                                     </a>
                                                 )}
-                                            </div>
-                                        </td>
-                                    </tr>
-                                );
-                            })}
-                        </tbody>
-                    </table>
-                </div>
-            )}
-
-            {/* ── MODAL: Aprovar ── */}
+ </div></section>}</div>})}
+ </div>
+ {!agendamentos.length&&!sbLoading&&<p className="empty">Nenhum agendamento encontrado.</p>}
+ {agendamentos.length>limit&&<button className="account" onClick={()=>more(limit+60)}>Mostrar mais</button>}
+ </article>
+             {/* ── MODAL: Aprovar ── */}
             {modal?.tipo === 'aprovar' && (
-                <ModalOverlay onClose={() => setModal(null)}><DataState error={action.error} loading={action.busy} />
-                    <h3 className="font-display font-bold text-2xl uppercase tracking-tighter mb-8 flex items-center gap-3">
-                        <CheckCircle size={24} className="text-green-400" /> Aprovar Agendamento
-                    </h3>
+                <Popup wide label="Aprovar Agendamento" busy={action.busy} close={()=>setModal(null)}><DataState error={action.error} loading={action.busy}/>
                     <div className="space-y-4 mb-8 bg-white/[0.02] border border-white/5 p-6">
                         <InfoRow label="Serviço" value={modal.ag.servicoNome} />
                         <InfoRow label="Dia" value={formatDiaSemana(modal.ag.data)} />
@@ -403,15 +352,12 @@ export default function AdminAgendamentos() {
                         </a>
                         <button disabled={action.busy} onClick={confirmarAprovar} className="flex-1 bg-green-500 text-black py-4 font-display font-bold uppercase text-[10px] tracking-[0.3em] hover:bg-green-400 transition-colors">Confirmar Aprovação</button>
                     </div>
-                </ModalOverlay>
+                </Popup>
             )}
 
             {/* ── MODAL: Rejeitar ── */}
             {modal?.tipo === 'rejeitar' && (
-                <ModalOverlay onClose={() => setModal(null)}><DataState error={action.error} loading={action.busy} />
-                    <h3 className="font-display font-bold text-2xl uppercase tracking-tighter mb-8 flex items-center gap-3">
-                        <XCircle size={24} className="text-red-400" /> Recusar ou sugerir novo horário
-                    </h3>
+                <Popup wide label="Recusar ou sugerir novo horário" busy={action.busy} close={()=>setModal(null)}><DataState error={action.error} loading={action.busy}/>
                     <div className="space-y-3 mb-8 bg-white/[0.02] border border-white/5 p-6">
                         <InfoRow label="Serviço" value={modal.ag.servicoNome} />
                         <InfoRow label="Dia" value={formatDiaSemana(modal.ag.data)} />
@@ -481,18 +427,12 @@ export default function AdminAgendamentos() {
                             <MessageCircle size={16} />
                         </a>
                     </div>
-                </ModalOverlay>
+                </Popup>
             )}
 
             {/* ── MODAL: Concluir ── */}
             {modal?.tipo === 'concluir' && (
-                <ModalOverlay onClose={() => setModal(null)}><DataState error={action.error} loading={action.busy} />
-                    <h3 className="font-display font-bold text-2xl uppercase tracking-tighter mb-8 flex items-center gap-3">
-                        <div className="w-10 h-10 bg-emerald-500/10 rounded-full flex items-center justify-center border border-emerald-500/20">
-                            <DollarSign size={20} className="text-emerald-400" />
-                        </div>
-                        Concluir Atendimento
-                    </h3>
+                <Popup wide label="Concluir Atendimento" busy={action.busy} close={()=>setModal(null)}><DataState error={action.error} loading={action.busy}/>
                     <div className="space-y-4 mb-8 bg-black border border-white/5 p-6">
                         <InfoRow label="Serviço" value={modal.ag.servicoNome} />
                         <InfoRow label="Data" value={formatData(modal.ag.data)} />
@@ -526,32 +466,9 @@ export default function AdminAgendamentos() {
                     >
                         Registrar Conclusão
                     </button>
-                </ModalOverlay>
+                </Popup>
             )}
-        </div>
-    );
-}
-
-// ─── Componentes auxiliares ───
-function ModalOverlay({ children, onClose }) {
-    return (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 md:p-6 overflow-y-auto">
-            <div className="fixed inset-0 bg-background-dark/80 backdrop-blur-xl transition-opacity" onClick={onClose} />
-            <div role="dialog" aria-modal="true" className="relative bg-black border border-white/10 p-4 sm:p-7 w-full max-w-2xl max-h-[94dvh] overflow-y-auto shadow-2xl z-10 my-auto">
-                <button
-                    onClick={onClose}
-                    aria-label="Fechar diálogo"
-                    className="absolute top-4 right-4 text-zinc-500 hover:text-white transition-colors p-2 hover:rotate-90 duration-300"
-                >
-                    <X size={20} />
-                </button>
-                {children}
-            </div>
-        </div>
-    );
-}
-
-function InfoRow({ label, value }) {
+ </>)} function InfoRow({ label, value }) {
     return (
         <div className="flex justify-between items-end border-b border-white/5 pb-3">
             <span className="text-[9px] font-bold uppercase tracking-widest text-zinc-500">{label}</span>

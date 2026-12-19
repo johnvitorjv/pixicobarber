@@ -1,3 +1,7 @@
+import {Status} from '../../components/StudioKit'
+import settingsStore from '../../stores/settingsStore'
+import availabilityStore from '../../stores/availabilityStore'
+import {useStoreSync} from '../../hooks/useStore'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowUpRight, CalendarDays, ChevronRight, Star, CalendarRange } from 'lucide-react'
@@ -15,8 +19,14 @@ export default function AdminDashboard() {
   const [offset, setOffset] = useState(0)
   const [filter, setFilter] = useState('all')
   const today = bahiaDate()
-  const dates = Array.from({ length: 5 }, (_, i) => addCalendarDays(today, i))
-  const day = dates[offset]
+ useStoreSync()
+ const dates=[]
+ for(let i=0;i<60&&dates.length<5;i++){
+ const d=addCalendarDays(today,i)
+ if(!i||availabilityStore.getDay(d).disponivel||appointments.some(a=>active(a)&&effectiveDate(a)===d))dates.push(d)
+ }
+ for(let i=1;dates.length<5;i++)dates.push(addCalendarDays(dates.at(-1),1))
+   const day = dates[offset]
   const scope = agendaScope(today)
   const available = appointments.filter((a) => active(a) && scope(a) === 'agenda')
   const review = available.filter(pending)
@@ -28,7 +38,7 @@ export default function AdminDashboard() {
     list
       .filter((a) => filter === 'all' || (filter === 'pending' ? pending(a) : isProposal(a)))
       .sort(chronological),
-    clients.clients,
+    settingsStore.get().favoritePriority===false?[]:clients.clients,
   )
   const total = list
     .filter((a) => ['confirmado', 'remarcado'].includes(a.status))
@@ -102,11 +112,7 @@ export default function AdminDashboard() {
                     {client?.apelido || a._clienteNome} {a._clienteSobrenome?.[0]}
                     {client?.favorito && <Star className="inline ml-1 text-primary" size={12} />}
                     <small>{a.servicoNome}</small>
-                  </div>
-                  <span className={'status ' + (pending(a) || isProposal(a) ? 'waiting' : '')}>
-                    {a.status === 'solicitado' ? 'Solicitação' : STATUS_CONFIG[a.status]?.label}
-                  </span>
-                  <ChevronRight size={17} />
+                  </div><Status item={a}/>                  <ChevronRight size={17} />
                 </Link>
               )
             })}

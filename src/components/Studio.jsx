@@ -1,3 +1,4 @@
+import settingsStore from '../stores/settingsStore'
 import { useState, useLayoutEffect } from 'react'
 import { Bell, PanelLeft, LogOut, Menu, ArrowLeft } from 'lucide-react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
@@ -19,7 +20,7 @@ export default function Studio({ items, admin = false, children }) {
   const navigate = useNavigate()
   const location = useLocation()
   const current = location.pathname + location.hash
-  const count = admin ? notificationStore.getContadorAdmin() : notificationStore.getContadorCliente(user.id)
+  const count = admin && settingsStore.get().showAlerts===false ? 0 : admin ? notificationStore.getContadorAdmin() : notificationStore.getContadorCliente(user.id)
   const alerts = admin ? '/admin/notificacoes' : '/painel#avisos'
   const initials = ((user.nome?.[0] || '') + (user.sobrenome?.[0] || '')).toUpperCase()
   const date = bahiaDate()

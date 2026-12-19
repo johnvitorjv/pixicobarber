@@ -6,6 +6,9 @@ import '@fontsource/syncopate/latin-700.css'
 import './index.css'
 import './cinema.css'
 import './studio.css'
+import './interiors.css'
+import Winter from './components/Winter'
+
 import './lib/registerSW'
 const App = lazy(() => import('./App.jsx'))
 import LoginPage from './pages/LoginPage.jsx'
@@ -38,7 +41,7 @@ createRoot(document.getElementById('root')).render(
   <StrictMode>
     <AuthProvider>
       <BrowserRouter>
-        <ErrorBoundary><DataProvider><SessionNotice /><InstallPrompt /><Suspense fallback={<DataState loading />}><Routes>
+        <ErrorBoundary><DataProvider><div className="px"><Winter interior/></div><SessionNotice /><InstallPrompt /><Suspense fallback={<DataState loading />}><Routes>
           <Route path="/" element={<App />} />
           <Route path="/login" element={<LoginPage />} />
           <Route path="/recuperar-acesso" element={<RecoveryPage />} />

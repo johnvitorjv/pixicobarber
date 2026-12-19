@@ -1,6 +1,7 @@
+import { Status, Pair, Popup, Switch } from '../components/StudioKit'
 import ConfirmBooking from '../components/ConfirmBooking'
 import { useState } from 'react'
-import { Link, useLocation } from 'react-router-dom'
+import { Link, useLocation,useNavigate } from 'react-router-dom'
 import {
   LayoutDashboard,
   CalendarDays,
@@ -9,7 +10,7 @@ import {
   UserRound,
   ArrowUpRight,
   ChevronRight,
-  Clock,
+  LogOut,
 } from 'lucide-react'
 import { useAuth } from '../context/auth'
 import notificationStore from '../stores/notificationStore'
@@ -19,7 +20,7 @@ import { STATUS_CONFIG } from '../data/models'
 import { useStoreSync } from '../hooks/useStore'
 import { useSupabaseAppointments, updateAppointmentSupabase, updateProfileSupabase } from '../hooks/useSupabase'
 import PhotoUpload from '../components/PhotoUpload'
-import ClientEditBooking from '../components/ClientEditBooking'
+import BookingDialog from '../components/BookingDialog'
 import Studio from '../components/Studio'
 import { editableUntilPreviousDay } from '../lib/bookingWindow'
 import { active, agendaScope, chronological, formatDate, price, shortDate, effectiveDate } from '../lib/agenda'
@@ -33,7 +34,7 @@ const pages = [
 ].map(([hash, label, icon]) => ({ path: '/painel' + hash, label, icon, hash }))
 
 export default function DashboardPage() {
-  const { user, refreshUser } = useAuth()
+  const { user, refreshUser,logout } = useAuth()
   const [decision, setDecision] = useState(null)
   const [editing, setEditing] = useState(null)
   useStoreSync()
@@ -58,7 +59,26 @@ export default function DashboardPage() {
       status === 'confirmado' ? 'Novo horário confirmado.' : 'Agendamento cancelado.',
     )
   }
-  function card(a) {
+ const navigate=useNavigate()
+ const [detail,open]=useState(null)
+ const item=next.find(a=>a.id===detail)
+ const actions=a=><div className="ticketbar">
+             {editableUntilPreviousDay(a) && (
+              <button disabled={action.busy} className="account" onClick={() => {open(null);setEditing(a)}}>
+                Remarcar <ArrowUpRight size={17} />
+              </button>
+            )}
+            {a.status==="aguardando_cliente" && a.sugestaoNovaData && (
+              <button disabled={action.busy} className="account" onClick={() => update(a, 'confirmado')}>
+                Aceitar {formatDate(a.sugestaoNovaData)} {a.sugestaoNovaFaixa}
+              </button>
+            )}
+            <button disabled={action.busy} className="ink" onClick={() => {open(null);setDecision({booking:a})}}>
+              Cancelar
+            </button>
+ </div>
+ const list=home?next.slice(1):next
+   function card(a) {
     const proposal = a.status === 'aguardando_cliente' && a.sugestaoNovaData
     return (
       <article className="ticket" key={a.id}>
@@ -72,20 +92,15 @@ export default function DashboardPage() {
           <div className="job">
             {a.servicoNome} <span>·</span> {price(a.servicoPreco)}
             {a.faixaFim && !proposal ? ' · até ' + a.faixaFim : ''}
-          </div>
-          <span className={'status ' + (['confirmado', 'remarcado'].includes(a.status) ? '' : 'waiting')}>
-            <Clock size={14} />
-            {STATUS_CONFIG[a.status]?.label}
-          </span>
-          {proposal && (
+          </div><Status item={a}/>          {proposal && (
             <p className="text-sm mb-4">
               Pedido original em {formatDate(a.data)} às {a.faixaInicio}
             </p>
-          )}
-          <div className="ticketbar">
-            {editableUntilPreviousDay(a) && (
+          )}<div className="ticketbar">
+ <button className="account" onClick={()=>open(a.id)}>Ver detalhes <ArrowUpRight size={17}/></button>
+             {editableUntilPreviousDay(a) && (
               <button disabled={action.busy} className="account" onClick={() => setEditing(a)}>
-                Alterar <ArrowUpRight size={17} />
+                Remarcar <ArrowUpRight size={17} />
               </button>
             )}
             {proposal && (
@@ -96,8 +111,8 @@ export default function DashboardPage() {
             <button disabled={action.busy} className="ink" onClick={() => setDecision({ booking: a })}>
               Cancelar
             </button>
-          </div>
-        </div>
+ </div>
+         </div>
       </article>
     )
   }
@@ -156,17 +171,9 @@ export default function DashboardPage() {
           {action.message}
         </p>
       )}
-      {home && alerts.some((n) => !n.lida) && (
-        <Link to="/painel#avisos" className="account mb-5">
-          <Bell size={17} />
-          Você tem {alerts.filter((n) => !n.lida).length} aviso(s) <ChevronRight size={16} />
-        </Link>
-      )}
-      {(home || hash === '#meus-agendamentos') && (
-        <div className={home ? 'customer' : 'ticket-list'}>
-          <div className="ticket-list">
-            {next.map(card)}
-            {!next.length && !error && !loading && (
+ {home&&(<div className="customer"><div className="ticket-list">
+ {next[0]&&card(next[0])}
+             {!next.length && !error && !loading && (
               <article className="ticket">
                 <img className="tools" alt="" src="/hero_bg.png" />
                 <div className="ticketBody">
@@ -183,10 +190,22 @@ export default function DashboardPage() {
         </div>
       )}
       {hash === '#historico' && history}
-      {hash === '#avisos' && (
+ {(hash==='#meus-agendamentos'||(home&&list.length>0))&&<article className="sheet">
+ <div className="panelLabel">{home?'Também na agenda':'Próximos horários'}<CalendarDays size={19}/></div>
+ {list.map(a=><button className="bookingRow" key={a.id} onClick={()=>open(a.id)}><time>{a.sugestaoNovaFaixa&&a.status==='aguardando_cliente'?a.sugestaoNovaFaixa.slice(0,5):a.faixaInicio}</time><span className="who">{a.servicoNome}<small>{shortDate(a.status==='aguardando_cliente'&&a.sugestaoNovaData||a.data)}</small></span><Status item={a}/><ChevronRight size={16}/></button>)}
+ {!list.length&&!loading&&!error&&<p className="empty">Sem horário marcado.</p>}
+ </article>}
+ {item&&<Popup label={item.servicoNome} kicker="Detalhes do horário" close={()=>open(null)} busy={action.busy}>
+ <Pair label="Data">{formatDate(item.data)}</Pair><Pair label="Horário">{item.faixaInicio}{item.faixaFim?' – '+item.faixaFim:''}</Pair>
+ <Pair label="Preço">{price(item.servicoPreco)}</Pair><Pair label="Situação">{STATUS_CONFIG[item.status]?.label}</Pair>
+ {item.observacaoCliente&&<Pair label="Observação">{item.observacaoCliente}</Pair>}
+ {item.status==='aguardando_cliente'&&<Pair label="Proposta">{formatDate(item.sugestaoNovaData)} · {item.sugestaoNovaFaixa}</Pair>}
+ <DataState error={action.error}/>{actions(item)}
+ </Popup>}
+       {hash === '#avisos' && (
         <article className="sheet">
           <div className="panelLabel">
-            Avisos{' '}
+            Caixa de entrada
             <button
               className="account"
               disabled={action.busy || !alerts.some((n) => !n.lida)}
@@ -196,7 +215,7 @@ export default function DashboardPage() {
             </button>
           </div>
           {alerts.map((n) => (
-            <div key={n.id} className="summary">
+            <div key={n.id} className="summary inbox-entry">
               <div>
                 <b>{n.titulo}</b>
                 <p className="text-zinc-400">{n.mensagem}</p>
@@ -216,17 +235,10 @@ export default function DashboardPage() {
         </article>
       )}
       {hash === '#meus-dados' && (
-        <article className="sheet">
-          <div id="meus-dados" className="border-t border-white/5 pt-20 scroll-mt-28">
-            <h2 className="font-display font-bold text-xl sm:text-2xl uppercase tracking-tighter mb-8 flex items-center gap-4 text-white">
-              <div className="w-1 h-5 bg-primary" /> Meus Dados
-            </h2>
-
-            <div className="bg-black border border-white/5 p-8 md:p-12">
-              {/* Foto de perfil */}
-              <div className="flex flex-col sm:flex-row items-start sm:items-center gap-8 mb-12 pb-12 border-b border-white/5">
-                <div className="relative group cursor-pointer w-fit">
-                  <PhotoUpload
+ <div className="customer profile-sheets">
+ <article className="sheet"><div className="panelLabel">Meus dados</div>
+ <div className="hist"><span>{user.nome} {user.sobrenome}<small>Alterar avatar</small></span>
+                   <PhotoUpload
                     value={user?.fotoUrl || ''}
                     onChange={(newFoto) =>
                       action.execute(async () => {
@@ -236,84 +248,17 @@ export default function DashboardPage() {
                     }
                     initials={(user?.nome?.[0] || '') + (user?.sobrenome?.[0] || '')}
                     required
-                    size="lg"
+                    size="sm"
                   />
-                  <div className="pointer-events-none absolute inset-0 bg-black/50 backdrop-blur-sm opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center rounded-full">
-                    <span className="text-[9px] font-bold uppercase tracking-widest text-white">Trocar</span>
-                  </div>
-                </div>
-                <div>
-                  <h3 className="font-display font-bold text-lg uppercase tracking-widest text-white mb-2">
-                    Avatar do Perfil
-                  </h3>
-                  <p className="font-modern text-xs text-zinc-500 uppercase tracking-widest">
-                    Clique na foto para alterar a imagem.
-                  </p>
-                </div>
-              </div>
-
-              <div className="border border-white/10 bg-zinc-950 px-5 py-5 mb-8">
-                <label className="flex items-start gap-4 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    className="mt-1 accent-primary"
-                    checked={user?.whatsappOptIn === true}
-                    disabled={action.busy}
-                    onChange={(e) => {
-                      const allow = e.target.checked
-                      void action.execute(
-                        async () => {
-                          await updateProfileSupabase(user.id, { whatsapp_opt_in: allow })
-                          await refreshUser()
-                        },
-                        allow ? 'Avisos por WhatsApp autorizados.' : 'Avisos por WhatsApp desativados.',
-                      )
-                    }}
-                    aria-label="Receber notificações de agendamentos pelo WhatsApp"
-                  />
-                  <span className="text-sm text-zinc-300 leading-relaxed">
-                    <strong className="text-white block mb-1">Notificações pelo WhatsApp (opcional)</strong>
-                    Receber confirmações, mudanças, cancelamentos e lembretes da PIXICO BARBER no número
-                    cadastrado. Você pode revogar esta autorização aqui. Os e-mails continuam funcionando
-                    normalmente.
-                  </span>
-                </label>
-              </div>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-x-12 gap-y-10">
-                <div>
-                  <span className="text-[10px] font-bold uppercase tracking-[0.5em] text-zinc-600 block mb-3">
-                    Nome Completo
-                  </span>
-                  <span className="font-modern text-lg text-white">
-                    {user?.nome} {user?.sobrenome}
-                  </span>
-                </div>
-                <div>
-                  <span className="text-[10px] font-bold uppercase tracking-[0.5em] text-zinc-600 block mb-3">
-                    E-mail
-                  </span>
-                  <span className="font-modern text-lg text-white">{user?.email}</span>
-                </div>
-                <div>
-                  <span className="text-[10px] font-bold uppercase tracking-[0.5em] text-zinc-600 block mb-3">
-                    WhatsApp
-                  </span>
-                  <span className="font-modern text-lg text-white">{user?.whatsapp}</span>
-                </div>
-                <div>
-                  <span className="text-[10px] font-bold uppercase tracking-[0.5em] text-zinc-600 block mb-3">
-                    Membro desde
-                  </span>
-                  <span className="font-modern text-lg text-white">
-                    {user?.criadoEm ? new Date(user.criadoEm).toLocaleDateString('pt-BR') : '—'}
-                  </span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </article>
-      )}
-      {decision && (
+ </div>
+ <Pair label="E-mail">{user.email}</Pair><Pair label="Telefone">{user.whatsapp}</Pair>
+ <Pair label="Membro desde">{user.criadoEm?new Date(user.criadoEm).toLocaleDateString('pt-BR'):'—'}</Pair></article>
+ <article className="sheet"><div className="panelLabel">Preferências</div>
+ <Switch title="WhatsApp" text="Receber confirmações, mudanças, cancelamentos e lembretes no número cadastrado. Você pode desativar os avisos aqui." checked={user.whatsappOptIn===true} busy={action.busy} onChange={allow=>action.execute(async()=>{
+ await updateProfileSupabase(user.id,{whatsapp_opt_in:allow});await refreshUser()
+ },allow?'Avisos por WhatsApp autorizados.':'Avisos por WhatsApp desativados.')}/>
+ <button className="account" disabled={action.busy} onClick={()=>action.execute(()=>logout(()=>navigate('/',{replace:true})))}><LogOut size={17}/> Sair da conta</button></article></div>)}
+       {decision && (
         <ConfirmBooking
           item={decision}
           action={action}
@@ -324,9 +269,9 @@ export default function DashboardPage() {
         />
       )}
       {editing && (
-        <ClientEditBooking
+        <BookingDialog
           appointment={editing}
-          user={user}
+          
           onClose={() => setEditing(null)}
           onSaved={async () => {
             setEditing(null)

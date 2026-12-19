@@ -1,3 +1,8 @@
+import {Title,Days,Pager} from '../../components/StudioKit'
+import {useSupabaseAppointments} from '../../hooks/useSupabase'
+import {occupiedGrid,daysFrom,blockFree} from '../../lib/scheduleView'
+import {addCalendarDays} from '../../lib/bookingWindow'
+import {shortDate} from '../../lib/agenda'
 import DayOverrideEditor from '../../components/DayOverrideEditor'
 import { CalendarInput } from '../../components/CalendarPicker'
 import { formatDate } from '../../lib/agenda'
@@ -26,7 +31,15 @@ const MESES = [
 ]
 
 export default function AdminDisponibilidade() {
-  useStoreSync()
+ const {appointments,error,loading,refetch}=useSupabaseAppointments()
+ const [base,setBase]=useState(bahiaDate)
+ const [bulk,askBulk]=useState(false)
+ function selectDay(date){setDiaSel(date);askBulk(false);setEnd(null);setConfirming(null)}
+ function shift(date){setBase(date);selectDay(date)}
+ function openMap(range){
+ setTab('map');setPeriod(range);setMesAtual(new Date((diaSel||base)+'T12:00:00'));selectDay(null)
+ }
+   useStoreSync()
   const [mesAtual, setMesAtual] = useState(() => new Date(bahiaDate() + 'T12:00:00'))
   const [period, setPeriod] = useState(false)
   const [end, setEnd] = useState(null)
@@ -60,7 +73,8 @@ export default function AdminDisponibilidade() {
       setDiaSel(date)
       setEnd(null)
     }
-    if (!period || (diaSel && !end))
+ if(!period){setTab('day');shift(date);return}
+     if (!period || (diaSel && !end))
       requestAnimationFrame(() => {
         if (innerWidth < 1024) details.current?.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' })
       })
@@ -81,8 +95,8 @@ export default function AdminDisponibilidade() {
       setConfirming(null)
     }
   }
-  const [diaSel, setDiaSel] = useState(null)
-  const [tab, setTab] = useState('calendario') // calendario | config
+  const [diaSel, setDiaSel] = useState(bahiaDate)
+  const [tab, setTab] = useState('day') // calendario | config
 
   // Config state
   const action = useAction()
@@ -150,11 +164,19 @@ export default function AdminDisponibilidade() {
   }
 
   if (!config) return <DataState loading />
-  const dayInfo = diaSel ? availabilityStore.getDay(diaSel) : null
-
-  return (
-    <div className="p-6 md:p-10 max-w-[1600px] mx-auto">
-      <div className="change-state">
+ const date=diaSel||base
+ const info=availabilityStore.getDay(date)
+ const grid=occupiedGrid(info,date,appointments)
+ const free=grid.filter(s=>s.disponivel&&!s.reserved).length
+ return (<>
+ <Title label="Disponibilidade">
+ {tab==='day'?<>
+ <button className="account" onClick={()=>openMap(false)}><Calendar size={16}/> Ver mês</button>
+ <button className="account" onClick={()=>openMap(true)}>Período</button>
+ <button className="account" onClick={()=>setTab('config')}><Settings size={16}/> Regras</button></>:
+ <button className="account" onClick={()=>{selectDay(base);setTab('day')}}><ChevronLeft size={16}/> Voltar aos horários</button>}
+ </Title>
+       <div className="change-state">
         <DataState error={action.error} loading={action.busy} />
       </div>
       {action.message && (
@@ -162,36 +184,30 @@ export default function AdminDisponibilidade() {
           {action.message}
         </p>
       )}
-      {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12">
-        <div>
-          <span className="text-[10px] font-bold uppercase tracking-[1em] text-primary mb-3 block">Gestão</span>
-          <h1 className="font-display font-bold text-2xl sm:text-3xl md:text-5xl uppercase tracking-tighter">
-            Disponibilidade
-          </h1>
-        </div>
-      </div>
-
-      {/* Tabs */}
-      <div className="flex flex-wrap gap-2 border-b border-white/10 mb-8 availability-tabs">
-        {[
-          { id: 'calendario', label: 'Agenda & Horários', icon: Calendar },
-          { id: 'config', label: 'Configurações de Regras', icon: Settings },
-        ].map((t) => (
-          <button
-            key={t.id}
-            onClick={() => setTab(t.id)}
-            className={`px-6 py-4 text-[10px] font-bold uppercase tracking-[0.2em] transition-colors border-b-2 font-display flex items-center gap-3 ${tab === t.id ? 'border-primary text-primary' : 'border-transparent text-zinc-500 hover:text-white'}`}
-          >
-            <t.icon size={16} /> {t.label}
-          </button>
-        ))}
-      </div>
-
-      {tab === 'calendario' && (
-        <div className="availability-grid">
-          {/* Calendar Grid */}
-          <div
+ {tab==='day'&&<article className="sheet">
+ <Days dates={daysFrom(base)} date={date} disabled={action.busy} onSelect={selectDay}/>
+ <Pager prev={base>today&&!action.busy?()=>{const prev=addCalendarDays(base,-5);shift(prev<today?today:prev)}:null} next={!action.busy?()=>shift(addCalendarDays(base,5)):null}>
+ <button onClick={()=>shift(today)} disabled={action.busy}>Hoje</button></Pager>
+ <div className="rise" key={date}>
+ <div className="row-title"><strong>{shortDate(date)} · {info.disponivel?(loading||error?'Aberto':free+(free===1?' livre':' livres')):'Fechado'}</strong>
+ <button disabled={action.busy} className="account" onClick={()=>toggleDia(date,info.disponivel)}>{info.disponivel?<><Lock size={16}/>Fechar dia</>:<><Unlock size={16}/>Abrir dia</>}</button></div>
+ <DataState error={error} loading={loading} retry={refetch}/>
+ {!info.disponivel?<p className="subline">{info.motivo}</p>:!loading&&!error&&<>
+ <p className="subline">Toque para bloquear ou liberar um horário. As reservas ficam protegidas.</p>
+ <div className="slot-buttons manage">{grid.map(f=><button key={f.id} disabled={action.busy||f.reserved}
+ data-kind={f.reserved?'reserved':f.disponivel?'free':'blocked'} aria-pressed={!f.disponivel}
+ aria-label={(f.reserved?'Reservado ':f.disponivel?'Fechar ':'Abrir ')+f.inicio+' até '+f.fim}
+ onClick={()=>{askBulk(false);action.execute(()=>f.disponivel?availabilityStore.blockSlot(date,f.id):availabilityStore.unblockSlot(date,f.id))}}>
+ {f.inicio}<small>{f.reserved?'Reservado':f.disponivel?'Livre':'Bloqueado'}</small></button>)}</div>
+ {!!free&&<div className="tools-line mt-6">
+ {bulk?<><button disabled={action.busy} className="cta primary" onClick={async()=>{if(await action.execute(()=>availabilityStore.setDay(date,blockFree(info,grid)),'Horários livres bloqueados.'))askBulk(false)}}>Bloquear {free} de {formatDate(date)}</button><button className="account" onClick={()=>askBulk(false)}>Voltar</button></>:
+ <button className="cta outline-cta" disabled={action.busy} onClick={()=>askBulk(true)}>Bloquear horários livres <Calendar size={16}/></button>}</div>}
+ </>}
+ <details className="extras"><summary>Personalizar expediente e pausas</summary>
+ <DayOverrideEditor key={date+JSON.stringify(availabilityStore.getOverride(date))} date={date} config={config} action={action}/>
+ </details></div></article>}
+ {tab==='map'&&<div className="map-view">
+           <div
             className="sheet month-sheet" ref={trackMonth} onTouchCancel={() => { touch.current = null }}
             onTouchStart={(e) => {
               touch.current = e.touches.length === 1 ? e.touches[0] : null
@@ -286,11 +302,7 @@ export default function AdminDisponibilidade() {
               })}
             </div>
           </div>
-
-          {/* Day detail panel */}
-          <div className="sheet h-fit day-detail" ref={details} key={diaSel + String(end)}>
-            {period ? (
-              <div className="rise">
+ {period&&<article className="sheet day-detail" ref={details}>              <div className="rise">
                 <div className="panelLabel">
                   Período <Calendar size={20} />
                 </div>
@@ -334,100 +346,9 @@ export default function AdminDisponibilidade() {
                   </>
                 )}
               </div>
-            ) : diaSel ? (
-              <>
-                <h3 className="font-display font-bold text-xl uppercase tracking-tighter mb-2">
-                  {diaSel.split('-').reverse().join('/')}
-                </h3>
-                <p
-                  className={`text-[10px] font-bold uppercase tracking-widest mb-8 flex items-center gap-2 ${dayInfo?.disponivel ? 'text-emerald-400' : 'text-red-400'}`}
-                >
-                  {dayInfo?.disponivel ? (
-                    <>
-                      <Unlock size={12} /> Aberto para Reservas
-                    </>
-                  ) : (
-                    <>
-                      <Lock size={12} /> Fechado — {dayInfo?.motivo || 'Motivo não especificado'}
-                    </>
-                  )}
-                </p>
-                <button
-                  disabled={action.busy}
-                  onClick={() => toggleDia(diaSel, dayInfo?.disponivel)}
-                  className={`w-full py-4 font-display font-bold uppercase text-xs tracking-[0.3em] mb-8 flex items-center justify-center gap-3 transition-colors ${
-                    dayInfo?.disponivel
-                      ? 'bg-red-500/10 text-red-400 border border-red-500/20 hover:bg-red-500/20'
-                      : 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 hover:bg-emerald-500/20'
-                  }`}
-                >
-                  {dayInfo?.disponivel ? (
-                    <>
-                      <Lock size={14} /> Fechar Dia
-                    </>
-                  ) : (
-                    <>
-                      <Unlock size={14} /> Abrir Dia
-                    </>
-                  )}
-                </button>
-
-                {dayInfo?.disponivel && dayInfo?.faixas?.length > 0 && (
-                  <div>
-                    <div className="flex items-center justify-between border-b border-white/10 pb-4 mb-4">
-                      <span className="text-[10px] font-bold uppercase tracking-widest text-zinc-500">
-                        Horários
-                      </span>
-                      <span className="text-[10px] font-bold uppercase tracking-widest text-primary">
-                        {dayInfo.faixas.filter((f) => f.disponivel).length} de {dayInfo.faixas.length} liberados
-                      </span>
-                    </div>
-                    <div className="slot-grid">
-                      {dayInfo.faixas.map((f) => (
-                        <button
-                          key={f.id}
-                          aria-label={(f.disponivel ? 'Fechar ' : 'Abrir ') + f.inicio + ' até ' + f.fim}
-                          aria-pressed={!f.disponivel}
-                          disabled={action.busy}
-                          onClick={() =>
-                            action.execute(() =>
-                              f.disponivel
-                                ? availabilityStore.blockSlot(diaSel, f.id)
-                                : availabilityStore.unblockSlot(diaSel, f.id),
-                            )
-                          }
-                        >
-                          {f.inicio}
-                          {!f.disponivel && <Lock size={12} />}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                )}
-                <DayOverrideEditor
-                  key={diaSel + JSON.stringify(availabilityStore.getOverride(diaSel))}
-                  date={diaSel}
-                  config={config}
-                  action={action}
-                />
-              </>
-            ) : (
-              <div className="flex flex-col items-center justify-center text-center py-16 opacity-50">
-                <Calendar size={48} className="text-zinc-600 mb-6" strokeWidth={1} />
-                <p className="text-zinc-400 font-bold uppercase tracking-widest text-xs">
-                  Selecione uma data no calendário
-                  <br />
-                  para gerenciar a agenda.
-                </p>
-              </div>
-            )}
-          </div>
-        </div>
-      )}
-
-      {tab === 'config' && (
-        <div className="max-w-2xl bg-black border border-white/5 p-8">
-          <div className="space-y-12">
+ </article>}</div>}
+ {tab==='config'&&<article className="sheet rules">
+           <div className="space-y-12">
             {/* Dias e Horários de Operação */}
             <section>
               <h3 className="font-display font-bold text-lg uppercase tracking-widest border-b border-white/10 pb-4 mb-6">
@@ -652,10 +573,8 @@ export default function AdminDisponibilidade() {
               </div>
             </section>
           </div>
-        </div>
-      )}
-    </div>
-  )
+ </article>}</>
+   )
 }
 
 function InputField({ label, value, onChange, type = 'text' }) {

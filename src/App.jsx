@@ -23,7 +23,7 @@ const shots = [
   [5, 'Freestyle'],
   [1, 'Desenho lateral'],
   [2, 'Acabamento'],
-  [4, 'Degradê com risca'],
+  [0, 'Pixico Barber'],
 ]
 const portrait = '/pixico_owner_about_20261008.jpg'
 const bench = '/hero_bg.png'
@@ -70,7 +70,7 @@ export default function App() {
   const [paused, setPaused] = useState(() => reduced.matches)
   const seasonal = bahiaDate().slice(5, 7) === '12'
   const root = useRef(null)
-  useLayoutEffect(() => mountFilm(root.current, paused, seasonal), [paused, seasonal, short])
+  useLayoutEffect(() => mountFilm(root.current, paused), [paused, seasonal, short])
   useEffect(() => {
     const change = (e) => setPaused(e.matches)
     reduced.addEventListener('change', change)
@@ -110,7 +110,7 @@ export default function App() {
           <section className="chapter" id="home">
             <div className="stage">
               <div className="aperture">
-                <img className="coverPhoto" src="/galeria/4.jpg" fetchPriority="high" alt="Degradê com risca" />
+                <img className="coverPhoto" src="/fachada.webp" fetchPriority="high" alt="Pixico em frente à sua barbearia" />
                 <div className="shade" />
                 <div className="innerFrame">
                   <img src={portrait} alt="Barbeiro da PIXICO em Itacaranha" />
@@ -250,7 +250,7 @@ export default function App() {
                 {shots.map(([n, label], i) => (
                   <figure key={n}>
                     <div className="negative">
-                      <img src={'/galeria/' + n + '.jpg'} alt={label} decoding="async" />
+                      <img src={n ? '/galeria/' + n + '.jpg' : '/fachada.webp'} alt={label} decoding="async" />
                     </div>
                     <figcaption>
                       <span>
@@ -314,7 +314,7 @@ export default function App() {
               ))}
             </div>
           </footer>
-          <Winter />
+          <Winter paused={paused} />
         </div>
       </main>
       {menu && (

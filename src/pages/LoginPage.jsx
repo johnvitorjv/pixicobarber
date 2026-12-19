@@ -44,7 +44,7 @@ export default function LoginPage() {
     }
 
     return (
-        <div className="account-screen min-h-screen bg-background-dark flex items-center justify-center px-4">
+        <div className="login account-screen min-h-screen bg-background-dark flex items-center justify-center px-4">
             <div className="w-full max-w-md">
                 {/* Back */}
                 <Link to="/" className="inline-flex items-center gap-2 text-zinc-500 hover:text-primary transition-colors mb-8 text-sm font-modern">
@@ -53,20 +53,11 @@ export default function LoginPage() {
                 </Link>
 
                 {/* Card */}
-                <div className="bg-zinc-900/80 border border-white/10 p-8 md:p-10">
-                    {/* Header */}
-                    <div className="mb-10 text-center">
-                        <div className="w-16 h-16 bg-primary/10 rounded-full flex items-center justify-center mx-auto mb-6 border border-primary/20 shadow-[0_0_30px_rgba(242,185,13,0.15)]">
-                            <span className="font-display font-bold text-2xl text-primary perspective-text tracking-tighter">PX</span>
-                        </div>
-                        <h1 className="font-display font-bold text-3xl uppercase tracking-tighter mb-2 perspective-text">Entrar</h1>
-                        <p className="text-zinc-500 font-modern text-[11px] uppercase tracking-widest mt-2 block">Acesse sua conta para gerenciar seus agendamentos.</p>
-                    </div>
-
+                <div className="bg-zinc-900/80 border border-white/10 p-8 md:p-10"><header className="welcome"><strong>Pixico Barber</strong><h1>Entrar<span>.</span></h1><p>Acesse sua conta para gerenciar seus horários.</p></header>
                     {location.state?.message && <p role="status" className="text-green-400 mb-6">{location.state.message}</p>}
                     {/* Error */}
                     {erro && (
-                        <div className="mb-6 p-4 bg-red-500/5 border-l-2 border-red-500 text-red-400 text-sm font-modern">
+                        <div role="alert" className="mb-6 p-4 bg-red-500/5 border-l-2 border-red-500 text-red-400 text-sm font-modern">
                             {erro}
                         </div>
                     )}
@@ -74,10 +65,10 @@ export default function LoginPage() {
                     {/* Form */}
                     <form onSubmit={handleSubmit} className="space-y-6">
                         <div>
-                            <label className="text-[9px] font-bold uppercase tracking-[0.5em] text-zinc-500 mb-2 block">E-mail</label>
+                            <label htmlFor="email">E-mail</label>
                             <input
                                 type="email"
-                                name="email" required autoComplete="email"
+                                id="email" name="email" required autoComplete="email"
                                 value={form.email}
                                 onChange={handleChange}
                                 className="w-full bg-transparent border-b border-white/20 px-0 py-3 text-white font-modern focus:border-primary focus:outline-none transition-colors placeholder:text-zinc-700"
@@ -86,11 +77,11 @@ export default function LoginPage() {
                         </div>
 
                         <div>
-                            <label className="text-[9px] font-bold uppercase tracking-[0.5em] text-zinc-500 mb-2 block">Senha</label>
+                            <label htmlFor="senha">Senha</label>
                             <div className="relative">
                                 <input
                                     type={showSenha ? 'text' : 'password'}
-                                    name="senha" required autoComplete="current-password"
+                                    id="senha" name="senha" required autoComplete="current-password"
                                     value={form.senha}
                                     onChange={handleChange}
                                     className="w-full bg-transparent border-b border-white/20 px-0 py-3 text-white font-modern focus:border-primary focus:outline-none transition-colors pr-12 placeholder:text-zinc-700"
@@ -98,7 +89,7 @@ export default function LoginPage() {
                                 />
                                 <button
                                     type="button"
-                                    onClick={() => setShowSenha(!showSenha)}
+                                    aria-label={showSenha ? "Ocultar senha" : "Mostrar senha"} onClick={() => setShowSenha(!showSenha)}
                                     className="absolute right-0 top-1/2 -translate-y-1/2 text-zinc-500 hover:text-primary transition-colors"
                                 >
                                     {showSenha ? <EyeOff size={16} /> : <Eye size={16} />}
